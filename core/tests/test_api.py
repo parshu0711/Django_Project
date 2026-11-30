@@ -133,7 +133,7 @@ class ApiReadTests(PolarFixtures, TestCase):
         PowerReading.objects.create(station=cls.mai, fuel_level_pct=80, battery_pct=90)
 
     def test_station_user_only_reads_own_station(self):
-        self.login(self.bha_engineer)
+        self.login(self.bha_operator)
         data = self.client.get("/api/weather/").json()
         self.assertEqual(data["count"], 1)
         self.assertEqual({r["station"] for r in data["results"]}, {"BHA"})

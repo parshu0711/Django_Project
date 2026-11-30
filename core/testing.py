@@ -36,9 +36,9 @@ class PolarFixtures:
         cls.hq = user("hq", R.HQ_ADMIN, email="hq@example.org")
         cls.mai_leader = user("mai_leader", R.STATION_LEADER, cls.mai, email="leader@maitri.example.org")
         cls.bha_leader = user("bha_leader", R.STATION_LEADER, cls.bha, email="leader@bharati.example.org")
-        cls.mai_scientist = user("mai_scientist", R.SCIENTIST, cls.mai, email="sci@maitri.example.org")
-        cls.bha_engineer = user("bha_engineer", R.ENGINEER, cls.bha)
-        cls.unassigned = user("unassigned", R.SCIENTIST)
+        cls.mai_operator = user("mai_operator", R.OPERATOR, cls.mai, email="ops@maitri.example.org")
+        cls.bha_operator = user("bha_operator", R.OPERATOR, cls.bha)
+        cls.unassigned = user("unassigned", R.OPERATOR)
         cls.mai_sensor = user("mai_sensor", R.SENSOR, cls.mai)
         cls.mai_token = Token.objects.create(user=cls.mai_sensor)
 

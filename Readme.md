@@ -84,14 +84,14 @@ never required.
 | FR6 | Email notification to HQ and the station leader for HIGH/CRITICAL incidents, and when one is escalated | `operations/signals.py` |
 | FR7 | Daily situation reports (SITREP) from stations to HQ | **Situation reports** |
 | FR8 | Expedition (ISEA) and crew management, including who is on station, on a field trip or in transit | **Members, Expeditions** |
-| FR9 | Medical monitoring of expedition members (vitals, fitness for duty); visible only to HQ, station leaders and medical officers | **Medical checks** |
+| FR9 | Medical monitoring of expedition members (vitals, fitness for duty); visible only to administrators and station leaders | **Medical checks** |
 | FR10 | Inventory of fuel, food, medical supplies and spares, with low-stock warnings | **Stock items** |
 | FR11 | Audit trail of every stock receipt and issue; stock can't go negative (checked under a row lock and by a database constraint), and the admin can't rewrite movements | **Stock movements** |
 | FR12 | Resupply logistics by ship, DROMLAN flight or helicopter | **Shipments** |
 | FR13 | Equipment register with service schedule and overdue warnings | **Equipment** |
 | FR14 | Maintenance work orders; completing one updates the equipment's service date | **Maintenance** |
 | FR15 | Research project and field-log tracking | **Research projects, Field logs** |
-| FR16 | Role-based access: HQ sees all stations, station staff see only their own, sensor accounts can only upload telemetry | `core/mixins.py`, `core/api.py`, `core/permissions.py` |
+| FR16 | Role-based access: three roles (Administrator, Station Leader, Operator) on one permission ladder; HQ sees all stations, station staff only their own; sensor accounts can only upload telemetry | `accounts/permissions.py`, `core/mixins.py`, `core/permissions.py` |
 | FR17 | REST API with token authentication for sensors and third-party systems | `/api/` |
 | FR18 | CSV export of every list, for reports and offline analysis | **CSV** button on each list |
 | FR19 | Full data administration | Django admin at `/admin/` |
@@ -142,7 +142,7 @@ never required.
 
 | Django app | Models |
 |---|---|
-| `accounts` | `User` with role (HQ admin, station leader, scientist, engineer, medical, logistics, sensor) and station |
+| `accounts` | `User` with role (Administrator, Station Leader, Operator; plus a hidden Sensor role for API gateways) and station; `permissions.py` holds the rule table |
 | `stations` | `Station`, `SitRep` |
 | `personnel` | `Expedition`, `Member`, `MedicalCheck` |
 | `inventory` | `Item`, `StockMovement`, `Shipment` |
@@ -175,7 +175,7 @@ On macOS or Linux, activate with `source .venv/bin/activate`.
 python manage.py test
 ```
 
-The suite (167 tests, a few seconds) runs against a throwaway test database, so your demo
+The suite (186 tests, a few seconds) runs against a throwaway test database, so your demo
 data is never touched. It uses a fast password hasher while testing. It covers:
 
 | Area | File |
@@ -187,7 +187,8 @@ data is never touched. It uses a fast password hasher while testing. It covers:
 | Automatic alert rules, de-duplication, backfilled readings, one reading per station and time | `telemetry/tests.py` |
 | Incident emails and escalation, HQ-only acknowledgement, maintenance completion, service schedule | `operations/tests.py` |
 | Stock movements, the no-negative-stock rule and the read-only admin audit trail | `inventory/tests.py` |
-| Login, logout and user roles | `accounts/tests.py` |
+| Login, logout, demo switching and sign-up | `accounts/tests.py` |
+| The three roles: every add/edit page, buttons, API writes, the roles page, the role migration | `core/tests/test_roles.py` |
 | SITREP, medical and field-log authorship | `stations/tests.py` |
 
 Shared test fixtures live in `core/testing.py`.
@@ -202,12 +203,29 @@ Every demo account uses the password **`Antarctica@2026`**.
 
 | Username | Role | Sees |
 |---|---|---|
-| `hq_admin` | HQ administrator (superuser, admin panel) | All stations |
-| `maitri_leader` | Station leader | Maitri only |
-| `bharati_leader` | Station leader | Bharati only |
-| `maitri_doctor` | Medical officer | Maitri only |
-| `bharati_engineer` | Engineer | Bharati only |
-| `maitri_scientist` | Scientist | Maitri only |
+| `hq_admin` | Administrator (superuser, admin panel) | All stations |
+| `maitri_leader` | Station Leader | Maitri only |
+| `bharati_leader` | Station Leader | Bharati only |
+| `maitri_operator` | Operator | Maitri only |
+| `bharati_operator` | Operator | Bharati only |
+
+#### Roles and what they can do
+
+Three roles form a ladder: **Operator < Station Leader < Administrator**. Each can do everything the one
+below it can. Everyone can view their own station's records (administrators see every station); medical
+checks are visible to leaders and administrators only. The rule table lives in `accounts/permissions.py`
+and drives the pages, the buttons and the REST API alike. Signed-in users can see it at
+**Roles & access** (`/accounts/roles/`, in the account menu).
+
+| Records | Add | Edit |
+|---|---|---|
+| Stations, expeditions | Administrator | Administrator |
+| SITREPs, crew members, medical checks, stock items, shipments, equipment, research projects | Station Leader | Station Leader |
+| Incidents (report / update) | Operator | Station Leader (only an administrator can *acknowledge*) |
+| Stock movements, weather and power readings | Operator | Station Leader |
+| Maintenance tasks, field logs | Operator | Operator |
+
+Trying anything else gives a *No access* page that says which role is needed.
 
 #### Switching roles quickly (demo mode)
 
@@ -215,10 +233,10 @@ To explore the site as different roles without typing passwords:
 
 * **Login page:** under the form, *Or try a demo account* signs you in with one click.
 * **Inside the app:** open your name at the top right. *Switch demo account* lists every demo role
-  (HQ admin, station leaders, medical officer, engineer, scientist), and a click switches straight to it.
+  (administrator, station leaders, operators), and a click switches straight to it.
   Your current account has a tick.
 
-This only works for the six seeded demo accounts above, and only while `DEMO_MODE` is on. It defaults
+This only works for the five seeded demo accounts above, and only while `DEMO_MODE` is on. It defaults
 to the value of `DJANGO_DEBUG`. **Set `DEMO_MODE=False` (or `DJANGO_DEBUG=False`) on any real deployment**,
 otherwise anyone who can reach the site could sign in as the HQ administrator.
 
@@ -234,9 +252,8 @@ They give their name, username, email, station and the role they need, plus a pa
 * The account is created **inactive** and marked *pending approval*. It cannot sign in yet; trying
   with the right password shows "waiting for approval by NCPOR HQ" (a wrong password shows the
   normal error, so the page never reveals which usernames exist).
-* Only station roles can be requested (station leader, scientist, engineer, medical, logistics).
-  *HQ administrator* and *Sensor* accounts are never self-service, and decommissioned stations are
-  not offered.
+* Only *Station Leader* or *Operator* can be requested. *Administrator* and *Sensor* accounts are
+  never self-service, and decommissioned stations are not offered.
 * HQ administrators get an email and see the count on the dashboard and in the account menu
   (**Account requests**, `/accounts/requests/`). There they can change the role or station, then
   **Approve** (activates the account and emails the person) or **Reject** (deletes the request).

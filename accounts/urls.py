@@ -19,6 +19,7 @@ urlpatterns = [
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("switch/", views.switch_account, name="switch"),
     path("signup/", views.signup, name="signup"),
+    path("roles/", views.roles, name="roles"),
     path("requests/", views.account_requests, name="requests"),
     path("requests/<int:pk>/approve/", views.approve_request, name="approve"),
     path("requests/<int:pk>/reject/", views.reject_request, name="reject"),

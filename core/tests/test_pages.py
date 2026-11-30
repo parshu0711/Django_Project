@@ -100,6 +100,39 @@ class DashboardTests(PolarFixtures, TestCase):
         self.assertContains(response, "Hq</h1>")
         self.assertIn(response.context["greeting"], ("Good morning", "Good afternoon", "Good evening"))
 
+    def readings(self, end, hours):
+        from datetime import timedelta
+
+        from telemetry.models import PowerReading, WeatherReading
+        for h in range(hours):
+            at = end - timedelta(hours=h)
+            WeatherReading.objects.create(station=self.mai, recorded_at=at, temperature_c=-8, wind_speed_kmh=20,
+                                          pressure_hpa=985)
+            PowerReading.objects.create(station=self.mai, recorded_at=at, fuel_level_pct=60)
+
+    def test_charts_keep_the_last_72_hours_when_the_feed_pauses(self):
+        """Regression: readings older than 72 h before *now* used to leave every chart empty."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+        self.readings(timezone.now() - timedelta(days=4), hours=80)   # feed stopped four days ago
+        self.login(self.mai_leader)
+        response = self.client.get(reverse("core:dashboard"))
+        charts = response.context["chart_data"]
+        for name in ("temperature", "wind", "fuel"):
+            with self.subTest(chart=name):
+                self.assertEqual(len(charts[name][0]["points"]), 73)   # 72 h window, both ends included
+        self.assertTrue(response.context["weather_feed"]["stale"])
+        self.assertContains(response, "Feed paused · last reading 4 days ago")
+
+    def test_live_feed_is_not_marked_paused(self):
+        from django.utils import timezone
+        self.readings(timezone.now(), hours=3)
+        self.login(self.mai_leader)
+        response = self.client.get(reverse("core:dashboard"))
+        self.assertFalse(response.context["weather_feed"]["stale"])
+        self.assertNotContains(response, "Feed paused")
+
 
 class TopNavigationTests(PolarFixtures, TestCase):
     def test_top_navbar_replaces_sidebar(self):

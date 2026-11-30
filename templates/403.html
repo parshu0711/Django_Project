@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}No access{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <nav class="crumb mono" aria-label="Breadcrumb"><a href="{% url 'core:dashboard' %}">Deck</a><span class="sep">/</span><span>403</span></nav>
+    <h1 class="page-title">No access</h1>
+    <p class="page-sub">{{ exception|default:"You don't have permission to open this page." }}</p>
+  </div>
+</header>
+<section class="panel">
+  <div class="empty">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="16" y="28" width="32" height="24"/><path d="M22 28v-8a10 10 0 0 1 20 0v8"/><path d="M32 38v6"/></svg>
+    <strong>Your role can't do this</strong>
+    <span class="mono"><a href="{% url 'accounts:roles' %}">See what each role can do</a> · <a href="{% url 'core:dashboard' %}">Back to the deck</a></span>
+  </div>
+</section>
+{% endblock %}
+{% block anonymous %}
+<main class="shell content"><h1 class="page-title">No access</h1><p class="page-sub">{{ exception|default:"You don't have permission to open this page." }}</p></main>
+{% endblock %}

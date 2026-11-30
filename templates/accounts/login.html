@@ -39,7 +39,7 @@
             {% for acct in demo_accounts %}
               <button type="submit" name="username" value="{{ acct.username }}" class="demo-chip">
                 <span class="avatar sm role-{{ acct.role|lower }}">{{ acct.first_name|first|default:acct.username|first|upper }}</span>
-                <span><strong>{{ acct.get_role_display|cut:" (NCPOR)"|cut:" / Technician" }}</strong><small>{% if acct.is_hq %}All stations{% else %}{{ acct.station.name|default:"No station" }}{% endif %}</small></span>
+                <span><strong>{{ acct.get_role_display|cut:" (NCPOR HQ)" }}</strong><small>{% if acct.is_hq %}All stations{% else %}{{ acct.station.name|default:"No station" }}{% endif %}</small></span>
               </button>
             {% empty %}
               <p class="mono faint">Run manage.py seed_demo to create the demo accounts.</p>

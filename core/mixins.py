@@ -16,6 +16,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils.text import capfirst, slugify
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
+from accounts import permissions
 from stations.models import Station
 
 from .templatetags.polar_tags import format_value, resolve
@@ -69,8 +70,8 @@ def style_form(form):
 class StationScopedMixin(LoginRequiredMixin):
     station_field = "station"   # lookup path from the model to Station; None = not station specific
     url_base = None             # e.g. "operations:incident" -> incident_list / _create / _detail / _edit
-    hq_only_write = False       # only HQ may create / edit
-    allowed_roles = None        # None = every role; otherwise only these roles (HQ is always allowed)
+                                # also the key of this area in accounts.permissions.RULES (who may add / edit)
+    allowed_roles = None        # None = every role may view; otherwise only these roles (HQ is always allowed)
     title = ""
 
     def dispatch(self, request, *args, **kwargs):
@@ -90,8 +91,11 @@ class StationScopedMixin(LoginRequiredMixin):
             return qs.none()
         return qs.filter(**{self.station_field: user.station_id})
 
-    def can_write(self):
-        return not self.hq_only_write or self.request.user.is_hq
+    def can_create(self):
+        return permissions.can_create(self.request.user, self.url_base)
+
+    def can_edit(self):
+        return permissions.can_edit(self.request.user, self.url_base)
 
     def url_name(self, suffix):
         name = f"{self.url_base}_{suffix}"
@@ -153,7 +157,6 @@ class CrudListView(StationScopedMixin, ListView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         user = self.request.user
-        writable = self.can_write()
         ctx.update(
             title=self.title or capfirst(self.model._meta.verbose_name_plural),
             subtitle=self.subtitle,
@@ -164,8 +167,8 @@ class CrudListView(StationScopedMixin, ListView):
             q=self.request.GET.get("q", ""),
             stations=Station.objects.all() if (user.is_hq and self.station_field and self.show_station_filter) else None,
             current_station=self.request.GET.get("station", ""),
-            create_name=self.url_name("create") if writable else None,
-            edit_name=self.url_name("edit") if writable else None,
+            create_name=self.url_name("create") if self.can_create() else None,
+            edit_name=self.url_name("edit") if self.can_edit() else None,
             detail_name=self.url_name("detail"),
             total=ctx["paginator"].count if ctx.get("paginator") else len(ctx["object_list"]),
         )
@@ -186,10 +189,14 @@ class CrudListView(StationScopedMixin, ListView):
 class CrudFormMixin(StationScopedMixin, SuccessMessageMixin):
     template_name = "core/form.html"
     user_field = None   # model FK set to request.user on create, e.g. "reported_by"
+    action = "add"      # "add" for create views, "edit" for update views
 
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated and not self.can_write():
-            raise PermissionDenied("Only HQ administrators can change this record.")
+        user = request.user
+        if user.is_authenticated and not user.is_sensor:
+            allowed = self.can_create() if self.action == "add" else self.can_edit()
+            if not allowed:
+                raise PermissionDenied(permissions.denied_message(user, self.url_base, self.action))
         return super().dispatch(request, *args, **kwargs)
 
     def get_initial(self):
@@ -253,6 +260,8 @@ class CrudCreateView(CrudFormMixin, CreateView):
 
 
 class CrudUpdateView(CrudFormMixin, UpdateView):
+    action = "edit"
+
     def get_queryset(self):
         return self.scope(super().get_queryset())
 
@@ -281,9 +290,10 @@ class CrudDetailView(StationScopedMixin, DetailView):
         blocks = []
         for spec in self.get_related():
             add_url = None
-            if spec.get("add") and self.request.user.is_authenticated:
-                name, param = spec["add"]
-                add_url = f"{reverse(name)}?{param}={obj.pk}"
+            if spec.get("add"):
+                name, param = spec["add"]   # e.g. ("operations:task_create", "equipment")
+                if permissions.can_create(self.request.user, name.removesuffix("_create")):
+                    add_url = f"{reverse(name)}?{param}={obj.pk}"
             blocks.append({
                 "title": spec["title"],
                 "columns": spec["columns"],
@@ -298,7 +308,7 @@ class CrudDetailView(StationScopedMixin, DetailView):
             badge_fields=self.badge_fields,
             exclude_fields=self.exclude_fields,
             related_blocks=blocks,
-            edit_name=self.url_name("edit") if self.can_write() else None,
+            edit_name=self.url_name("edit") if self.can_edit() else None,
             list_url=reverse(list_name) if list_name else None,
         )
         return ctx

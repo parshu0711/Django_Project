@@ -27,7 +27,7 @@ class StationScopingTests(PolarFixtures, TestCase):
     def test_nested_station_lookups_are_scoped(self):
         FieldLog.objects.create(project=self.mai_project, activity="Drilled core")
         FieldLog.objects.create(project=self.bha_project, activity="Camera check")
-        self.login(self.bha_engineer)
+        self.login(self.bha_operator)
         logs = self.client.get(reverse("research:log_list")).context["object_list"]
         self.assertEqual([log.activity for log in logs], ["Camera check"])
 
@@ -84,23 +84,21 @@ class StationScopingTests(PolarFixtures, TestCase):
 
 
 class MedicalConfidentialityTests(PolarFixtures, TestCase):
-    def test_scientist_and_engineer_cannot_open_medical_records(self):
-        for user in (self.mai_scientist, self.bha_engineer):
+    def test_operators_cannot_open_medical_records(self):
+        for user in (self.mai_operator, self.bha_operator):
             self.login(user)
             for name in ("personnel:medical_list", "personnel:medical_create"):
                 with self.subTest(user=user.username, page=name):
                     self.assertEqual(self.client.get(reverse(name)).status_code, 403)
 
-    def test_leader_medical_officer_and_hq_can(self):
-        from django.contrib.auth import get_user_model
-        doctor = get_user_model().objects.create_user("mai_doctor", role="MEDICAL", station=self.mai)
-        for user in (self.mai_leader, doctor, self.hq):
+    def test_leader_and_hq_can(self):
+        for user in (self.mai_leader, self.hq):
             self.login(user)
             with self.subTest(user=user.username):
                 self.assertEqual(self.client.get(reverse("personnel:medical_list")).status_code, 200)
 
     def test_menu_and_member_page_hide_medical_checks_from_other_roles(self):
-        self.login(self.mai_scientist)
+        self.login(self.mai_operator)
         response = self.client.get(self.mai_member.get_absolute_url())
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, reverse("personnel:medical_list"))

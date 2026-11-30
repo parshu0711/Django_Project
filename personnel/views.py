@@ -59,7 +59,6 @@ class ExpeditionBase:
     model = Expedition
     url_base = "personnel:expedition"
     station_field = None
-    hq_only_write = True
 
 
 class ExpeditionList(ExpeditionBase, CrudListView):
@@ -99,7 +98,7 @@ class MedicalBase:
     model = MedicalCheck
     url_base = "personnel:medical"
     station_field = "member__station"
-    allowed_roles = {User.Role.MEDICAL, User.Role.STATION_LEADER}   # keep in step with User.can_view_medical
+    allowed_roles = {User.Role.STATION_LEADER}   # keep in step with User.can_view_medical (HQ always allowed)
 
 
 class MedicalList(MedicalBase, CrudListView):

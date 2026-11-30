@@ -18,7 +18,7 @@ class UserRoleTests(PolarFixtures, TestCase):
     def test_station_staff_are_not_hq(self):
         self.assertFalse(self.mai_leader.is_hq)
         self.assertTrue(self.mai_leader.can_manage)
-        self.assertFalse(self.mai_scientist.can_manage)
+        self.assertFalse(self.mai_operator.can_manage)
 
 
 class AuthFlowTests(PolarFixtures, TestCase):
@@ -56,8 +56,8 @@ class DemoAccountSwitchTests(PolarFixtures, TestCase):
         User = get_user_model()
         cls.demo_hq = User.objects.create_user("hq_admin", password=TEST_PASSWORD, first_name="Anita",
                                                role=User.Role.HQ_ADMIN)
-        cls.demo_eng = User.objects.create_user("bharati_engineer", password=TEST_PASSWORD, first_name="Vikram",
-                                                role=User.Role.ENGINEER, station=cls.bha)
+        cls.demo_op = User.objects.create_user("bharati_operator", password=TEST_PASSWORD, first_name="Vikram",
+                                                role=User.Role.OPERATOR, station=cls.bha)
 
     def switch(self, username):
         return self.client.post(reverse("accounts:switch"), {"username": username})
@@ -67,16 +67,16 @@ class DemoAccountSwitchTests(PolarFixtures, TestCase):
 
     @override_settings(DEMO_MODE=True)
     def test_switch_between_roles(self):
-        self.login(self.demo_eng)
+        self.login(self.demo_op)
         response = self.switch("hq_admin")
         self.assertRedirects(response, reverse("core:dashboard"), fetch_redirect_response=False)
         self.assertEqual(self.current_user_id(), self.demo_hq.pk)
         dashboard = self.client.get(reverse("core:dashboard"))
-        self.assertContains(dashboard, "You are now signed in as Anita: HQ Administrator (NCPOR), all stations.")
+        self.assertContains(dashboard, "You are now signed in as Anita: Administrator (NCPOR HQ), all stations.")
         self.assertEqual(len(dashboard.context["cards"]), 3)          # HQ sees every station
 
-        self.switch("bharati_engineer")
-        self.assertEqual(self.current_user_id(), self.demo_eng.pk)
+        self.switch("bharati_operator")
+        self.assertEqual(self.current_user_id(), self.demo_op.pk)
         cards = self.client.get(reverse("core:dashboard")).context["cards"]
         self.assertEqual([c["station"].code for c in cards], ["BHA"])
 
@@ -84,9 +84,9 @@ class DemoAccountSwitchTests(PolarFixtures, TestCase):
     def test_one_click_sign_in_from_login_page(self):
         page = self.client.get(reverse("accounts:login"))
         self.assertContains(page, "Or try a demo account")
-        self.assertContains(page, 'value="bharati_engineer"')
-        self.switch("bharati_engineer")
-        self.assertEqual(self.current_user_id(), self.demo_eng.pk)
+        self.assertContains(page, 'value="bharati_operator"')
+        self.switch("bharati_operator")
+        self.assertEqual(self.current_user_id(), self.demo_op.pk)
 
     @override_settings(DEMO_MODE=True)
     def test_profile_menu_lists_demo_accounts_and_marks_current(self):
@@ -94,15 +94,15 @@ class DemoAccountSwitchTests(PolarFixtures, TestCase):
         html = self.client.get(reverse("core:dashboard")).content.decode()
         self.assertIn("Switch demo account", html)
         self.assertRegex(html, r'value="hq_admin" class="switch-item current" disabled')
-        self.assertIn('value="bharati_engineer" class="switch-item"', html)
+        self.assertIn('value="bharati_operator" class="switch-item"', html)
         self.assertNotIn('value="hq"', html)                           # non-demo users are never listed
 
     @override_settings(DEMO_MODE=True)
     def test_cannot_switch_to_non_demo_account(self):
-        self.login(self.demo_eng)
+        self.login(self.demo_op)
         self.assertEqual(self.switch("hq").status_code, 403)           # real admin, not a demo account
         self.assertEqual(self.switch("mai_sensor").status_code, 403)
-        self.assertEqual(self.current_user_id(), self.demo_eng.pk)
+        self.assertEqual(self.current_user_id(), self.demo_op.pk)
 
     @override_settings(DEMO_MODE=True)
     def test_inactive_demo_account_is_refused(self):
@@ -124,9 +124,9 @@ class DemoAccountSwitchTests(PolarFixtures, TestCase):
 
     @override_settings(DEMO_MODE=False)
     def test_switcher_is_off_outside_demo_mode(self):
-        self.login(self.demo_eng)
+        self.login(self.demo_op)
         self.assertEqual(self.switch("hq_admin").status_code, 404)
-        self.assertEqual(self.current_user_id(), self.demo_eng.pk)
+        self.assertEqual(self.current_user_id(), self.demo_op.pk)
         self.assertNotContains(self.client.get(reverse("core:dashboard")), "Switch demo account")
         self.client.logout()
         self.assertNotContains(self.client.get(reverse("accounts:login")), "Or try a demo account")
@@ -138,7 +138,7 @@ class SignUpTests(PolarFixtures, TestCase):
     def data(self, **extra):
         return {
             "first_name": "Meera", "last_name": "Iyer", "username": "meera", "email": "meera@example.org",
-            "phone": "", "station": self.mai.pk, "role": "SCIENTIST",
+            "phone": "", "station": self.mai.pk, "role": "OPERATOR",
             "password1": "Glacier-Core-2026!", "password2": "Glacier-Core-2026!", **extra,
         }
 
@@ -160,7 +160,7 @@ class SignUpTests(PolarFixtures, TestCase):
         user = get_user_model().objects.get(username="meera")
         self.assertFalse(user.is_active)
         self.assertTrue(user.pending_approval)
-        self.assertEqual((user.station, user.role), (self.mai, "SCIENTIST"))
+        self.assertEqual((user.station, user.role), (self.mai, "OPERATOR"))
         self.assertTrue(user.check_password("Glacier-Core-2026!"))
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("Account request: Meera Iyer", mail.outbox[0].subject)
@@ -215,12 +215,12 @@ class SignUpTests(PolarFixtures, TestCase):
         self.login(self.hq)
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.post(reverse("accounts:approve", args=[user.pk]),
-                                        {"role": "ENGINEER", "station": self.bha.pk})
+                                        {"role": "STATION_LEADER", "station": self.bha.pk})
         self.assertRedirects(response, reverse("accounts:requests"))
         user.refresh_from_db()
         self.assertTrue(user.is_active)
         self.assertFalse(user.pending_approval)
-        self.assertEqual((user.role, user.station), ("ENGINEER", self.bha))
+        self.assertEqual((user.role, user.station), ("STATION_LEADER", self.bha))
         self.assertEqual(mail.outbox[-1].to, ["meera@example.org"])
         self.client.logout()
         response = self.client.post(reverse("accounts:login"), {"username": "meera", "password": "Glacier-Core-2026!"})
@@ -243,15 +243,15 @@ class SignUpTests(PolarFixtures, TestCase):
         self.client.post(reverse("accounts:reject", args=[user.pk]))
         self.assertFalse(get_user_model().objects.filter(pk=user.pk).exists())
         # a real, active account can't be deleted through this page
-        self.assertEqual(self.client.post(reverse("accounts:reject", args=[self.mai_scientist.pk])).status_code, 404)
-        self.assertTrue(get_user_model().objects.filter(pk=self.mai_scientist.pk).exists())
+        self.assertEqual(self.client.post(reverse("accounts:reject", args=[self.mai_operator.pk])).status_code, 404)
+        self.assertTrue(get_user_model().objects.filter(pk=self.mai_operator.pk).exists())
 
     def test_station_staff_cannot_approve(self):
         self.signup()
         user = get_user_model().objects.get(username="meera")
         self.login(self.mai_leader)
         response = self.client.post(reverse("accounts:approve", args=[user.pk]),
-                                    {"role": "SCIENTIST", "station": self.mai.pk})
+                                    {"role": "OPERATOR", "station": self.mai.pk})
         self.assertEqual(response.status_code, 403)
         user.refresh_from_db()
         self.assertFalse(user.is_active)

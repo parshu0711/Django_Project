@@ -33,11 +33,11 @@ class AuthorFieldTests(PolarFixtures, TestCase):
         self.assertEqual(check.blood_pressure, "120/80")
 
     def test_field_log_records_author(self):
-        self.login(self.mai_scientist)
+        self.login(self.mai_operator)
         self.client.post(reverse("research:log_create"), {
             "project": self.mai_project.pk, "log_date": "2026-11-20", "activity": "Snow pit sampling",
         })
-        self.assertEqual(FieldLog.objects.get().author, self.mai_scientist)
+        self.assertEqual(FieldLog.objects.get().author, self.mai_operator)
 
 
 class StationDetailTests(PolarFixtures, TestCase):

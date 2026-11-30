@@ -22,7 +22,6 @@ class StationBase:
     model = Station
     station_field = "pk"
     url_base = "stations:station"
-    hq_only_write = True
 
 
 class StationList(StationBase, CrudListView):

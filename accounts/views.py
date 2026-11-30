@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from . import permissions
 from .demo import demo_usernames
 from .forms import ApproveForm, SignUpForm
 
@@ -33,6 +34,33 @@ def switch_account(request):
     where = "all stations" if user.is_hq else (user.station.name if user.station else "no station")
     messages.success(request, f"You are now signed in as {user}: {user.get_role_display()}, {where}.")
     return redirect("core:dashboard")
+
+
+# ------------------------------------------------------------- roles & access
+ROLE_SUMMARIES = {
+    User.Role.HQ_ADMIN: "NCPOR HQ. Sees every station and can change anything, including stations, "
+                        "expeditions and account requests. Only role that can acknowledge incidents.",
+    User.Role.STATION_LEADER: "Runs one station. Can add and change every record there, sees medical "
+                              "checks, and is emailed about the station's incidents.",
+    User.Role.OPERATOR: "Station crew. Sees their station's data and makes the day-to-day entries: "
+                        "incidents, readings, stock movements, maintenance and field logs.",
+}
+
+
+@login_required
+def roles(request):
+    """Who can do what: rendered straight from accounts.permissions.RULES."""
+    me = User.Role.HQ_ADMIN if request.user.is_hq else request.user.role
+    return render(request, "accounts/roles.html", {
+        "title": "Roles & access",
+        "roles": [
+            {"value": role, "label": User.Role(role).label, "rank": User.RANKS[role],
+             "summary": ROLE_SUMMARIES[role], "mine": role == me}
+            for role in User.HUMAN_ROLES
+        ],
+        "rows": permissions.matrix(),
+        "my_role": me,
+    })
 
 
 # ------------------------------------------------------------------- sign-up

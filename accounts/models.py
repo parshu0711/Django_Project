@@ -3,18 +3,22 @@ from django.db import models
 
 
 class User(AbstractUser):
-    """Platform user. HQ staff see every station; station staff see only their own."""
+    """
+    Platform user. Three human roles form a ladder, Operator < Station Leader < Administrator;
+    accounts/permissions.py says which rank each action needs. Administrators see every station,
+    everyone else only their own. SENSOR is a hidden machine role for API telemetry uploads.
+    """
 
     class Role(models.TextChoices):
-        HQ_ADMIN = "HQ_ADMIN", "HQ Administrator (NCPOR)"
+        HQ_ADMIN = "HQ_ADMIN", "Administrator (NCPOR HQ)"
         STATION_LEADER = "STATION_LEADER", "Station Leader"
-        SCIENTIST = "SCIENTIST", "Scientist"
-        ENGINEER = "ENGINEER", "Engineer / Technician"
-        MEDICAL = "MEDICAL", "Medical Officer"
-        LOGISTICS = "LOGISTICS", "Logistics Officer"
+        OPERATOR = "OPERATOR", "Operator"
         SENSOR = "SENSOR", "Sensor / gateway (API only)"
 
-    role = models.CharField(max_length=20, choices=Role.choices, default=Role.SCIENTIST)
+    # Rank on the permission ladder. A user may do anything that needs their rank or lower.
+    RANKS = {Role.HQ_ADMIN: 3, Role.STATION_LEADER: 2, Role.OPERATOR: 1, Role.SENSOR: 0}
+
+    role = models.CharField(max_length=20, choices=Role.choices, default=Role.OPERATOR)
     station = models.ForeignKey(
         "stations.Station",
         on_delete=models.SET_NULL,
@@ -29,9 +33,11 @@ class User(AbstractUser):
         help_text="Created through the sign-up page and waiting for HQ to approve it. Stays inactive until then.",
     )
 
-    # Roles a person may request on the sign-up page. HQ administrator and sensor accounts are
+    # Roles a person may request on the sign-up page. Administrator and sensor accounts are
     # only ever created by HQ, so they can't be self-assigned.
-    SIGNUP_ROLES = (Role.STATION_LEADER, Role.SCIENTIST, Role.ENGINEER, Role.MEDICAL, Role.LOGISTICS)
+    SIGNUP_ROLES = (Role.STATION_LEADER, Role.OPERATOR)
+    # The roles people hold (sensor accounts are machines and are never listed or offered).
+    HUMAN_ROLES = (Role.HQ_ADMIN, Role.STATION_LEADER, Role.OPERATOR)
 
     class Meta:
         ordering = ["first_name", "last_name"]
@@ -44,8 +50,16 @@ class User(AbstractUser):
         return self.is_superuser or self.role == self.Role.HQ_ADMIN
 
     @property
+    def rank(self):
+        """3 = Administrator, 2 = Station Leader, 1 = Operator, 0 = sensor."""
+        if self.is_superuser:
+            return 3
+        return self.RANKS.get(self.role, 0)
+
+    @property
     def can_manage(self):
-        return self.is_hq or self.role == self.Role.STATION_LEADER
+        """Station Leader or Administrator: may change any record at their station(s)."""
+        return self.rank >= 2
 
     @property
     def is_sensor(self):
@@ -54,5 +68,5 @@ class User(AbstractUser):
 
     @property
     def can_view_medical(self):
-        """Medical records are confidential: HQ, station leaders and medical officers only."""
-        return self.is_hq or self.role in (self.Role.STATION_LEADER, self.Role.MEDICAL)
+        """Medical records are confidential: station leaders and administrators only."""
+        return self.can_manage

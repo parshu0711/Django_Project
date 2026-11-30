@@ -26,8 +26,9 @@
     </div>
   </div>
   <div class="deck-actions">
-    <a class="btn btn-signal btn-sm" href="{% url 'operations:incident_create' %}"><span class="spark" aria-hidden="true"></span>Report incident</a>
-    <a class="btn btn-ghost btn-sm" href="{% url 'stations:sitrep_create' %}"><i class="ph-light ph-note-pencil"></i>New SITREP</a>
+    {% can_create 'operations:incident' as may_report %}{% can_create 'stations:sitrep' as may_sitrep %}
+    {% if may_report %}<a class="btn btn-signal btn-sm" href="{% url 'operations:incident_create' %}"><span class="spark" aria-hidden="true"></span>Report incident</a>{% endif %}
+    {% if may_sitrep %}<a class="btn btn-ghost btn-sm" href="{% url 'stations:sitrep_create' %}"><i class="ph-light ph-note-pencil"></i>New SITREP</a>{% else %}<a class="btn btn-ghost btn-sm" href="{% url 'telemetry:weather_create' %}"><i class="ph-light ph-cloud-snow"></i>Log weather</a>{% endif %}
   </div>
 </section>
 
@@ -123,7 +124,7 @@
 
 <div class="grid grid-7-5" style="margin-bottom: 1rem;">
   <section class="panel">
-    <div class="panel-head"><h2><span class="idx">Fig. 01</span>Air temperature · 72 h</h2><span class="aside">°C</span></div>
+    <div class="panel-head"><h2><span class="idx">Fig. 01</span>Air temperature · 72 h</h2>{% if weather_feed.stale %}<span class="aside feed-paused" title="Newest reading {{ weather_feed.last|date:'d M Y, H:i' }}">Feed paused · last reading {{ weather_feed.last|ago }}</span>{% else %}<span class="aside">°C</span>{% endif %}</div>
     <div class="chart-box"><canvas id="chart-temp"></canvas></div>
   </section>
   <section class="panel">
@@ -133,11 +134,11 @@
 </div>
 <div class="grid grid-2" style="margin-bottom: 1rem;">
   <section class="panel">
-    <div class="panel-head"><h2><span class="idx">Fig. 03</span>Wind speed · 72 h</h2><span class="aside">dashed = alert limit</span></div>
+    <div class="panel-head"><h2><span class="idx">Fig. 03</span>Wind speed · 72 h</h2>{% if weather_feed.stale %}<span class="aside feed-paused" title="Newest reading {{ weather_feed.last|date:'d M Y, H:i' }}">Feed paused · last reading {{ weather_feed.last|ago }}</span>{% else %}<span class="aside">dashed = alert limit</span>{% endif %}</div>
     <div class="chart-box"><canvas id="chart-wind"></canvas></div>
   </section>
   <section class="panel">
-    <div class="panel-head"><h2><span class="idx">Fig. 04</span>Fuel reserve · 72 h</h2><span class="aside">dashed = alert limit</span></div>
+    <div class="panel-head"><h2><span class="idx">Fig. 04</span>Fuel reserve · 72 h</h2>{% if power_feed.stale %}<span class="aside feed-paused" title="Newest reading {{ power_feed.last|date:'d M Y, H:i' }}">Feed paused · last reading {{ power_feed.last|ago }}</span>{% else %}<span class="aside">dashed = alert limit</span>{% endif %}</div>
     <div class="chart-box"><canvas id="chart-fuel"></canvas></div>
   </section>
 </div>

@@ -29,10 +29,11 @@ DEMO_USERS = [
     ("hq_admin", "Anita", "Rao", "HQ_ADMIN", None, True),
     ("maitri_leader", "Rajesh", "Kumar", "STATION_LEADER", "MAI", False),
     ("bharati_leader", "Sunita", "Nair", "STATION_LEADER", "BHA", False),
-    ("maitri_doctor", "Arjun", "Mehta", "MEDICAL", "MAI", False),
-    ("bharati_engineer", "Vikram", "Singh", "ENGINEER", "BHA", False),
-    ("maitri_scientist", "Priya", "Sharma", "SCIENTIST", "MAI", False),
+    ("maitri_operator", "Priya", "Sharma", "OPERATOR", "MAI", False),
+    ("bharati_operator", "Vikram", "Singh", "OPERATOR", "BHA", False),
 ]
+# Demo accounts from before the roles were trimmed to three; --reset removes them too.
+LEGACY_DEMO_USERS = ["maitri_doctor", "bharati_engineer", "maitri_scientist"]
 SENSOR_USERS = [("sensor_maitri", "MAI"), ("sensor_bharati", "BHA")]
 
 STATIONS = [
@@ -197,7 +198,7 @@ class Command(BaseCommand):
         Member.objects.all().delete()
         Station.objects.all().delete()          # cascades to most station data
         Expedition.objects.all().delete()
-        names = [u[0] for u in DEMO_USERS] + [u[0] for u in SENSOR_USERS]
+        names = [u[0] for u in DEMO_USERS] + [u[0] for u in SENSOR_USERS] + LEGACY_DEMO_USERS
         User.objects.filter(username__in=names).delete()
         self.stdout.write("Existing demo data removed.")
 
@@ -236,8 +237,8 @@ class Command(BaseCommand):
         }
 
     def _members(self, stations, expeditions, users):
-        links = {"Rajesh Kumar": "maitri_leader", "Sunita Nair": "bharati_leader", "Dr Arjun Mehta": "maitri_doctor",
-                 "Vikram Singh": "bharati_engineer", "Dr Priya Sharma": "maitri_scientist"}
+        links = {"Rajesh Kumar": "maitri_leader", "Sunita Nair": "bharati_leader",
+                 "Vikram Singh": "bharati_operator", "Dr Priya Sharma": "maitri_operator"}
         blood = [b for b, _ in Member.BloodGroup.choices]
         members = []
         for code, crew in CREW.items():
@@ -266,7 +267,7 @@ class Command(BaseCommand):
         return members
 
     def _medical(self, members, users):
-        examiner = users["maitri_doctor"]
+        leaders = {"MAI": users["maitri_leader"], "BHA": users["bharati_leader"]}   # medical: leaders only
         for m in members:
             if m.status == Member.Status.IN_TRANSIT:
                 continue
@@ -274,7 +275,7 @@ class Command(BaseCommand):
                 fit = not (m.full_name == "Rohit Bansal" and weeks == 1)
                 MedicalCheck.objects.create(
                     member=m, checked_on=self.today - timedelta(weeks=weeks),
-                    examiner=examiner if m.station.code == "MAI" else None,
+                    examiner=leaders.get(m.station.code),
                     bp_systolic=random.randint(112, 134), bp_diastolic=random.randint(72, 88),
                     pulse=random.randint(62, 84), spo2=random.randint(94, 99),
                     temperature_c=Decimal(str(round(random.uniform(36.4, 37.1), 1))),
@@ -348,7 +349,7 @@ class Command(BaseCommand):
                     commissioned_on=date(2012 if code == "BHA" else 2010, 3, 1),
                     last_serviced_on=self.today - timedelta(days=since), service_interval_days=interval,
                 )
-                engineer = users["bharati_engineer"] if code == "BHA" else users["maitri_leader"]
+                engineer = users["bharati_operator"] if code == "BHA" else users["maitri_leader"]
                 if status == "MAINTENANCE":
                     MaintenanceTask.objects.create(
                         equipment=eq, title="Replace turbocharger and coolant pump", priority="HIGH",
@@ -389,7 +390,7 @@ class Command(BaseCommand):
                     FieldLog.objects.create(
                         project=project, log_date=self.today - timedelta(days=days), location=loc,
                         activity=activity, data_collected="Raw data backed up to station NAS and queued for upload.",
-                        author=users["maitri_scientist"] if code == "MAI" else users["bharati_leader"],
+                        author=users["maitri_operator"] if code == "MAI" else users["bharati_leader"],
                     )
 
     def _sitreps(self, stations, members, users):

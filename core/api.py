@@ -232,6 +232,7 @@ class WeatherReadingViewSet(
 ):
     queryset = WeatherReading.objects.select_related("station")
     serializer_class = WeatherReadingSerializer
+    permission_key = "telemetry:weather"
 
 
 class PowerReadingViewSet(
@@ -240,11 +241,13 @@ class PowerReadingViewSet(
 ):
     queryset = PowerReading.objects.select_related("station")
     serializer_class = PowerReadingSerializer
+    permission_key = "telemetry:power"
 
 
 class IncidentViewSet(ScopedQuerysetMixin, viewsets.ModelViewSet):
     queryset = Incident.objects.select_related("station", "reported_by")
     serializer_class = IncidentSerializer
+    permission_key = "operations:incident"   # any station role may report; leaders update
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_queryset(self):

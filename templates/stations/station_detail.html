@@ -8,9 +8,10 @@
     <h1 class="page-title" data-fx="split">{{ st.name }}</h1>
   </div>
   <div class="page-actions">
-    <a class="btn btn-ghost btn-sm" href="{% url 'stations:sitrep_create' %}?station={{ st.pk }}"><i class="ph-light ph-note-pencil"></i>SITREP</a>
-    <a class="btn btn-signal btn-sm" href="{% url 'operations:incident_create' %}?station={{ st.pk }}"><span class="spark" aria-hidden="true"></span>Incident</a>
-    {% if user.is_hq %}<a class="btn btn-ink btn-sm" href="{% url 'stations:station_edit' st.pk %}"><i class="ph-light ph-pencil-simple"></i>Edit</a>{% endif %}
+    {% can_create 'stations:sitrep' as may_sitrep %}{% can_create 'operations:incident' as may_report %}{% can_edit 'stations:station' as may_edit %}
+    {% if may_sitrep %}<a class="btn btn-ghost btn-sm" href="{% url 'stations:sitrep_create' %}?station={{ st.pk }}"><i class="ph-light ph-note-pencil"></i>SITREP</a>{% endif %}
+    {% if may_report %}<a class="btn btn-signal btn-sm" href="{% url 'operations:incident_create' %}?station={{ st.pk }}"><span class="spark" aria-hidden="true"></span>Incident</a>{% endif %}
+    {% if may_edit %}<a class="btn btn-ink btn-sm" href="{% url 'stations:station_edit' st.pk %}"><i class="ph-light ph-pencil-simple"></i>Edit</a>{% endif %}
   </div>
 </header>
 

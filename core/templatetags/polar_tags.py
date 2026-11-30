@@ -120,6 +120,22 @@ def active(context, *prefixes):
     return ""
 
 
+@register.simple_tag(takes_context=True)
+def can_create(context, key):
+    """{% can_create 'stations:sitrep' as ok %}: may the signed-in user add these records?"""
+    from accounts import permissions
+
+    return permissions.can_create(context.get("user"), key)
+
+
+@register.simple_tag(takes_context=True)
+def can_edit(context, key):
+    """{% can_edit 'stations:station' as ok %}: may the signed-in user edit these records?"""
+    from accounts import permissions
+
+    return permissions.can_edit(context.get("user"), key)
+
+
 @register.filter
 def pct_class(value, reverse=False):
     """Colour for a percentage gauge: low = red unless reverse."""
