@@ -59,6 +59,7 @@
 .po-eyebrow::before { content: ""; width: 7px; height: 7px; background: var(--signal); }
 .po-title { font-weight: 600; font-size: clamp(2.5rem, 5.2vw, 5.4rem); line-height: .98; letter-spacing: -.045em; margin: 1.6rem 0 1.5rem; }
 .po-title .line { display: block; }
+.po-title .line.tail { font-size: .82em; }   /* "around the clock." stays on one line */
 .po-title .giant { position: relative; display: inline-block; font-size: 2.05em; line-height: .86; font-weight: 700; letter-spacing: -.06em; color: transparent; -webkit-text-stroke: 1.6px var(--ink); padding-right: .04em; }
 .po-title .giant .echo { position: absolute; left: 0; top: 0; -webkit-text-stroke: 1px var(--ink-20); color: transparent; pointer-events: none; transition: transform 1.2s var(--ease-out), opacity 1.2s var(--ease-out); }
 .po-title .giant .echo.e1 { transform: translate(-.045em, -.12em); }
@@ -187,6 +188,15 @@
 }
 .mod:hover { background: var(--paper-3); z-index: 1; }
 .mod.span-2 { grid-column: span 2; }
+.mod.span-4 {
+  grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); column-gap: 2rem;
+  grid-template-areas: "top top" "head art" "text art"; grid-template-rows: auto 1fr auto;
+}
+.mod.span-4 .mod-top { grid-area: top; }
+.mod.span-4 .mod-art { grid-area: art; height: 170px; }
+.mod.span-4 h3 { grid-area: head; align-self: end; }
+.mod.span-4 p { grid-area: text; }
+@media (max-width: 620px) { .mod.span-4 { display: block; } }
 .mod-top { display: flex; justify-content: space-between; color: var(--ink-60); }
 .mod-top .idx { font-weight: 500; }
 .mod-art { height: 150px; margin: .25rem -.25rem .6rem; color: var(--ink); }
@@ -311,6 +321,8 @@
 .cell { display: inline-block; width: 13px; height: 13px; border: 1px solid var(--ink); vertical-align: middle; }
 .cell.all { background: var(--ink); }
 .cell.own { background: linear-gradient(135deg, var(--glacier) 50%, transparent 50%); border-color: var(--glacier); }
+.cell.entry { border-color: var(--glacier); background: radial-gradient(circle, var(--glacier) 0 2.5px, transparent 3px); }
+.cell.view { border-color: var(--ink-40); }
 .cell.no { border-style: dotted; border-color: var(--ink-20); }
 .matrix-legend { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding: .85rem 1rem; border-top: 1px solid var(--hair); color: var(--ink-60); }
 .matrix-legend span { display: inline-flex; align-items: center; gap: .5rem; }

@@ -10,8 +10,7 @@ from accounts import permissions
 from accounts.permissions import ADMIN, LEADER, OPERATOR, RULES
 from core.mixins import StationScopedMixin
 from core.testing import PolarFixtures
-from operations.models import Incident, MaintenanceTask
-from research.models import FieldLog
+from operations.models import Incident
 
 
 def subclasses(cls):
@@ -53,15 +52,12 @@ class PagePermissionTests(PolarFixtures, TestCase):
         super().setUpTestData()
         cls.mai_incident = Incident.objects.create(station=cls.mai, title="Fuel leak", description="Drip",
                                                    severity=Incident.Severity.LOW)
-        cls.task = MaintenanceTask.objects.create(equipment=cls.mai_generator, title="Oil change")
-        cls.log = FieldLog.objects.create(project=cls.mai_project, activity="Snow pit")
 
     def edit_targets(self):
         return {
             "stations:station": self.mai, "personnel:expedition": self.expedition, "personnel:member": self.mai_member,
             "inventory:item": self.mai_diesel, "operations:equipment": self.mai_generator,
-            "research:project": self.mai_project, "operations:incident": self.mai_incident,
-            "operations:task": self.task, "research:log": self.log,
+            "operations:incident": self.mai_incident, "research:log": self.mai_log,
         }
 
     def expect(self, rank, needed):
@@ -107,16 +103,18 @@ class PagePermissionTests(PolarFixtures, TestCase):
 
 
 class ButtonVisibilityTests(PolarFixtures, TestCase):
-    def test_operator_sees_no_buttons_for_leader_only_areas(self):
+    def test_operator_sees_only_the_buttons_their_role_allows(self):
         self.login(self.mai_operator)
         items = self.client.get(reverse("inventory:item_list"))
-        self.assertIsNone(items.context["create_name"])
-        self.assertIsNone(items.context["edit_name"])
-        tasks = self.client.get(reverse("operations:task_list"))
-        self.assertEqual(tasks.context["create_name"], "operations:task_create")
+        self.assertIsNone(items.context["create_name"])                     # leaders add new items
+        self.assertEqual(items.context["edit_name"], "inventory:item_edit")  # operators update the counts
+        sitreps = self.client.get(reverse("stations:sitrep_list"))
+        self.assertIsNone(sitreps.context["create_name"])
+        self.assertIsNone(sitreps.context["edit_name"])
+        logs = self.client.get(reverse("research:log_list"))
+        self.assertEqual(logs.context["create_name"], "research:log_create")
         equipment = self.client.get(self.mai_generator.get_absolute_url())
-        self.assertIsNone(equipment.context["edit_name"])
-        self.assertTrue(equipment.context["related_blocks"][0]["add_url"])   # can still add a maintenance task
+        self.assertEqual(equipment.context["edit_name"], "operations:equipment_edit")
 
     def test_dashboard_actions_follow_the_role(self):
         self.login(self.mai_operator)

@@ -3,7 +3,7 @@
 A Django web platform that lets **NCPOR headquarters (Goa)** and the **station teams** at
 **Maitri**, **Bharati** and **Dakshin Gangotri** manage station operations remotely from one place:
 live weather and power telemetry, automatic alerts, situation reports, crew and medical records,
-stores and resupply, equipment maintenance and research projects.
+stores, equipment and field logs.
 
 ---
 
@@ -85,24 +85,21 @@ never required.
 | FR7 | Daily situation reports (SITREP) from stations to HQ | **Situation reports** |
 | FR8 | Expedition (ISEA) and crew management, including who is on station, on a field trip or in transit | **Members, Expeditions** |
 | FR9 | Medical monitoring of expedition members (vitals, fitness for duty); visible only to administrators and station leaders | **Medical checks** |
-| FR10 | Inventory of fuel, food, medical supplies and spares, with low-stock warnings | **Stock items** |
-| FR11 | Audit trail of every stock receipt and issue; stock can't go negative (checked under a row lock and by a database constraint), and the admin can't rewrite movements | **Stock movements** |
-| FR12 | Resupply logistics by ship, DROMLAN flight or helicopter | **Shipments** |
-| FR13 | Equipment register with service schedule and overdue warnings | **Equipment** |
-| FR14 | Maintenance work orders; completing one updates the equipment's service date | **Maintenance** |
-| FR15 | Research project and field-log tracking | **Research projects, Field logs** |
-| FR16 | Role-based access: three roles (Administrator, Station Leader, Operator) on one permission ladder; HQ sees all stations, station staff only their own; sensor accounts can only upload telemetry | `accounts/permissions.py`, `core/mixins.py`, `core/permissions.py` |
-| FR17 | REST API with token authentication for sensors and third-party systems | `/api/` |
-| FR18 | CSV export of every list, for reports and offline analysis | **CSV** button on each list |
-| FR19 | Full data administration | Django admin at `/admin/` |
+| FR10 | Inventory of fuel, food, medical supplies and spares, with low-stock warnings; stock can't go negative (form validation and a database constraint) | **Stock items** |
+| FR11 | Equipment register with service schedule and overdue warnings; the crew keeps status and last service up to date | **Equipment** |
+| FR12 | Daily field logs of scientific work at each station | **Field logs** |
+| FR13 | Role-based access: three roles (Administrator, Station Leader, Operator) on one permission ladder; HQ sees all stations, station staff only their own; sensor accounts can only upload telemetry | `accounts/permissions.py`, `core/mixins.py`, `core/permissions.py` |
+| FR14 | REST API with token authentication for sensors and third-party systems | `/api/` |
+| FR15 | CSV export of every list, for reports and offline analysis | **CSV** button on each list |
+| FR16 | Full data administration | Django admin at `/admin/` |
 
 ### Pages and navigation
 
 * **`/`** is a public landing page. It shows only public facts about the stations (names,
   coordinates, year established), never live operational data.
 * **`/accounts/login/`** signs in and goes to the **command dashboard** at `/dashboard/`.
-* Inside the app, a top navigation bar groups the modules into menus: Stations, Telemetry, People,
-  Logistics, Operations and Science. A bell icon shows the open-incident count, and the account menu
+* Inside the app, a top navigation bar has menus for Stations, Telemetry and People, and direct links to
+  Stores, Equipment and Field logs. A bell icon shows the open-incident count, and the account menu
   holds the API link, the admin panel (staff only) and sign-out. On phones the bar collapses into a menu
   button.
 
@@ -145,10 +142,10 @@ never required.
 | `accounts` | `User` with role (Administrator, Station Leader, Operator; plus a hidden Sensor role for API gateways) and station; `permissions.py` holds the rule table |
 | `stations` | `Station`, `SitRep` |
 | `personnel` | `Expedition`, `Member`, `MedicalCheck` |
-| `inventory` | `Item`, `StockMovement`, `Shipment` |
-| `operations` | `Equipment`, `MaintenanceTask`, `Incident` |
+| `inventory` | `Item` |
+| `operations` | `Equipment`, `Incident` |
 | `telemetry` | `WeatherReading`, `PowerReading`, alert rules |
-| `research` | `Project`, `FieldLog` |
+| `research` | `FieldLog` (field work at a station: date, place, activity, samples) |
 | `core` | dashboard, shared CRUD views, template tags, REST API, management commands |
 
 ---
@@ -175,7 +172,7 @@ On macOS or Linux, activate with `source .venv/bin/activate`.
 python manage.py test
 ```
 
-The suite (186 tests, a few seconds) runs against a throwaway test database, so your demo
+The suite (175 tests, a few seconds) runs against a throwaway test database, so your demo
 data is never touched. It uses a fast password hasher while testing. It covers:
 
 | Area | File |
@@ -185,8 +182,8 @@ data is never touched. It uses a fast password hasher while testing. It covers:
 | REST API: tokens, idempotent bulk uploads, filters, sensor-only access, cross-station protection | `core/tests/test_api.py` |
 | Template helpers, `seed_demo`, `simulate_telemetry`, system checks | `core/tests/test_tags_and_commands.py` |
 | Automatic alert rules, de-duplication, backfilled readings, one reading per station and time | `telemetry/tests.py` |
-| Incident emails and escalation, HQ-only acknowledgement, maintenance completion, service schedule | `operations/tests.py` |
-| Stock movements, the no-negative-stock rule and the read-only admin audit trail | `inventory/tests.py` |
+| Incident emails and escalation, HQ-only acknowledgement, equipment service schedule | `operations/tests.py` |
+| Stock counts, the low-stock list and the no-negative-stock rule | `inventory/tests.py` |
 | Login, logout, demo switching and sign-up | `accounts/tests.py` |
 | The three roles: every add/edit page, buttons, API writes, the roles page, the role migration | `core/tests/test_roles.py` |
 | SITREP, medical and field-log authorship | `stations/tests.py` |
@@ -220,10 +217,11 @@ and drives the pages, the buttons and the REST API alike. Signed-in users can se
 | Records | Add | Edit |
 |---|---|---|
 | Stations, expeditions | Administrator | Administrator |
-| SITREPs, crew members, medical checks, stock items, shipments, equipment, research projects | Station Leader | Station Leader |
+| SITREPs, crew members, medical checks | Station Leader | Station Leader |
+| Stock items, equipment | Station Leader | Operator (update stock counts, equipment status and service) |
 | Incidents (report / update) | Operator | Station Leader (only an administrator can *acknowledge*) |
-| Stock movements, weather and power readings | Operator | Station Leader |
-| Maintenance tasks, field logs | Operator | Operator |
+| Weather and power readings | Operator | Station Leader |
+| Field logs | Operator | Operator |
 
 Trying anything else gives a *No access* page that says which role is needed.
 

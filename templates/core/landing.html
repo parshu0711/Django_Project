@@ -3,7 +3,7 @@
 {% block body_class %}landing{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="{% static 'css/landing.css' %}?v=6">
+<link rel="stylesheet" href="{% static 'css/landing.css' %}?v=10">
 {% endblock %}
 
 {% block body %}
@@ -44,11 +44,11 @@
       <p class="po-eyebrow mono" data-fx="decrypt" data-delay="150">SYS/01 — Indian Antarctic network — {{ stations|length|stringformat:"02d" }} stations</p>
 
       <h1 class="po-title" id="po-hero-title" data-fx="split" data-delay="250">
-        <span class="sr-only">Run the ice from Goa.</span>
+        <span class="sr-only">Eyes on the ice, around the clock.</span>
         <span aria-hidden="true">
-          <span class="line">Run the</span>
+          <span class="line">Eyes on the</span>
           <span class="line"><span class="giant" data-split-skip>ice<span class="echo e1">ice</span><span class="echo e2">ice</span><span class="fill">ice</span></span></span>
-          <span class="line">from <span class="soft">Goa.</span></span>
+          <span class="line tail">around <span class="soft">the clock.</span></span>
         </span>
       </h1>
 
@@ -61,7 +61,7 @@
         </span>
       </p>
       <p class="po-lead" data-fx="fade" data-delay="1000">
-        One quiet console for weather, power, fuel, crew, stores and repairs at India's Antarctic
+        One quiet console for weather, power, fuel, crew, stores and equipment at India's Antarctic
         stations, built to stay light over a thin satellite link.
       </p>
 
@@ -124,7 +124,7 @@
 
 <div class="po-marquee" aria-hidden="true">
   <div class="track">
-    {% for pass in "ab" %}<span>Weather</span><span>Power</span><span>Fuel</span><span>Crew</span><span>Medical</span><span>Stores</span><span>Resupply</span><span>Maintenance</span><span>Research</span><span>SITREP</span><span>Incidents</span><span>REST API</span>{% endfor %}
+    {% for pass in "ab" %}<span>Weather</span><span>Power</span><span>Fuel</span><span>Crew</span><span>Medical</span><span>Stores</span><span>Equipment</span><span>Field logs</span><span>SITREP</span><span>Incidents</span><span>REST API</span>{% endfor %}
   </div>
 </div>
 
@@ -173,7 +173,7 @@
     <div class="shell">
       <header class="sec-head">
         <div class="sec-index mono"><span class="n">02</span><span class="rule"></span><span>Modules</span></div>
-        <h2 class="sec-title" id="sec-modules" data-fx="split">Eight instruments, <em>one</em> console.</h2>
+        <h2 class="sec-title" id="sec-modules" data-fx="split">Seven instruments, <em>one</em> console.</h2>
         <p class="sec-lead" data-fx="fade" data-delay="200">Each module replaces an email thread, a spreadsheet or a satellite phone call. Hover the drawings.</p>
       </header>
 
@@ -256,31 +256,11 @@
             </svg>
           </div>
           <h3>Stores</h3>
-          <p>Fuel, food, medical supplies and spares with low-stock warnings and an audit trail that can't go negative.</p>
+          <p>Fuel, food, medical supplies and spares, counted by the station crew, with low-stock warnings and no negative stock.</p>
         </article>
 
         <article class="mod span-2" data-fx="tilt">
-          <div class="mod-top mono"><span class="idx">M-06</span><span>Resupply</span></div>
-          <div class="mod-art" aria-hidden="true">
-            <svg class="art art-ship" viewBox="0 0 240 140">
-              <line x1="0" y1="64" x2="240" y2="64"/>
-              <g class="faint"><line x1="120" y1="64" x2="-60" y2="140"/><line x1="120" y1="64" x2="0" y2="140"/><line x1="120" y1="64" x2="60" y2="140"/><line x1="120" y1="64" x2="120" y2="140"/><line x1="120" y1="64" x2="180" y2="140"/><line x1="120" y1="64" x2="240" y2="140"/><line x1="120" y1="64" x2="300" y2="140"/><line x1="0" y1="72" x2="240" y2="72"/><line x1="0" y1="84" x2="240" y2="84"/><line x1="0" y1="102" x2="240" y2="102"/><line x1="0" y1="128" x2="240" y2="128"/></g>
-              <g class="drift">
-                <path class="fill-paper" d="M70 54 L150 54 L142 64 L78 64 Z"/>
-                <path class="fill-paper" d="M96 54 L96 42 L120 42 L120 54"/>
-                <path d="M108 42 L108 30 M104 34 L112 34"/>
-                <rect x="124" y="46" width="8" height="8" class="fill-sig"/><rect x="134" y="46" width="8" height="8"/>
-                <path class="acc" d="M64 62 L40 62 M60 58 L30 58" stroke-dasharray="3 4"/>
-              </g>
-              <text x="4" y="12">SHP-46-01 · CAPE TOWN → MAITRI</text><text x="4" y="24">ETA 14 DEC</text>
-            </svg>
-          </div>
-          <h3>Resupply</h3>
-          <p>Ship, DROMLAN flight and helicopter shipments from Cape Town to the ice shelf, with ETAs on the dashboard.</p>
-        </article>
-
-        <article class="mod span-2" data-fx="tilt">
-          <div class="mod-top mono"><span class="idx">M-07</span><span>Maintenance</span></div>
+          <div class="mod-top mono"><span class="idx">M-06</span><span>Equipment</span></div>
           <div class="mod-art" aria-hidden="true">
             <svg class="art art-gear" viewBox="0 0 240 140">
               <g class="spin">
@@ -298,11 +278,11 @@
             </svg>
           </div>
           <h3>Equipment upkeep</h3>
-          <p>Service schedules with overdue warnings, and work orders that update the equipment register when they're closed.</p>
+          <p>Generators, vehicles and instruments with their service schedules and overdue warnings; the crew keeps each one's status up to date.</p>
         </article>
 
-        <article class="mod span-2" data-fx="tilt">
-          <div class="mod-top mono"><span class="idx">M-08</span><span>Research</span></div>
+        <article class="mod span-4" data-fx="tilt">
+          <div class="mod-top mono"><span class="idx">M-07</span><span>Science</span></div>
           <div class="mod-art" aria-hidden="true">
             <svg class="art art-core" viewBox="0 0 240 140">
               <ellipse cx="120" cy="16" rx="22" ry="6"/>
@@ -314,8 +294,8 @@
               <text x="26" y="19">0 M</text><text x="16" y="73">120 M</text><text x="16" y="127">240 M</text>
             </svg>
           </div>
-          <h3>Research and field logs</h3>
-          <p>Projects by discipline and daily field logs of activities, samples and the data collected.</p>
+          <h3>Field logs</h3>
+          <p>A daily diary of field work at each station: what was done, where, and the samples and data collected.</p>
         </article>
       </div>
     </div>
@@ -357,7 +337,7 @@
           <li class="node">
             <div class="top mono"><span class="idx">S-04</span><span class="ico"><i class="ph-light ph-chart-line"></i></span></div>
             <h3>HQ and teams</h3>
-            <p>Everyone works from the same live deck: acknowledge incidents, plan resupply, schedule repairs and file SITREPs.</p>
+            <p>Everyone works from the same live deck: acknowledge incidents, watch stores and equipment, and file SITREPs.</p>
             <p class="spec mono">60 s refresh</p>
           </li>
         </ol>
@@ -374,7 +354,7 @@
       </header>
       <div class="access">
         <div class="access-copy" data-fx="fade">
-          <p>Sign-in is required everywhere. Every page and every API call is filtered by station, medical records stay with the people who need them, and a sensor token can only upload readings for its own station.</p>
+          <p>Three roles on one ladder. Operators make the day-to-day entries, station leaders run their own station, and NCPOR HQ administers the whole network. Sign-in is required everywhere, every page and API call is filtered by station, medical records stay with leaders and HQ, and a sensor token can only upload readings for its own station.</p>
           <ul class="checks">
             <li>Light pages and one small refresh call a minute, for thin satellite links</li>
             <li>The last known values stay on screen when the link drops</li>
@@ -383,27 +363,34 @@
         </div>
         <div class="matrix-wrap" data-fx="fade" data-delay="150">
           <table class="matrix">
-            <caption class="sr-only">Access by role: all stations, own station only, or no access</caption>
+            <caption class="sr-only">Access by role: full control of all stations, full control of own station, day-to-day entries at own station, view only, or no access</caption>
             <thead>
               <tr>
                 <th scope="col"><span class="sr-only">Role</span></th>
                 <th scope="col"><span>Stations · SITREP</span></th><th scope="col"><span>Telemetry</span></th><th scope="col"><span>Incidents</span></th>
                 <th scope="col"><span>Crew</span></th><th scope="col"><span>Medical</span></th><th scope="col"><span>Stores</span></th>
-                <th scope="col"><span>Equipment</span></th><th scope="col"><span>Research</span></th><th scope="col"><span>Sensor API</span></th>
+                <th scope="col"><span>Equipment</span></th><th scope="col"><span>Field logs</span></th><th scope="col"><span>Sensor API</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr><th scope="row">HQ administrator<small>NCPOR, Goa</small></th>{% for i in "123456789" %}<td><span class="cell all" title="All stations"></span></td>{% endfor %}</tr>
-              <tr><th scope="row">Station leader<small>Own station</small></th>{% for i in "123456789" %}<td><span class="cell own" title="Own station"></span></td>{% endfor %}</tr>
-              <tr><th scope="row">Medical officer<small>Own station</small></th>{% for i in "123456789" %}<td><span class="cell own" title="Own station"></span></td>{% endfor %}</tr>
-              <tr><th scope="row">Engineer<small>Own station</small></th>{% for i in "1234" %}<td><span class="cell own" title="Own station"></span></td>{% endfor %}<td><span class="cell no" title="No access"></span></td>{% for i in "1234" %}<td><span class="cell own" title="Own station"></span></td>{% endfor %}</tr>
-              <tr><th scope="row">Logistics officer<small>Own station</small></th>{% for i in "1234" %}<td><span class="cell own" title="Own station"></span></td>{% endfor %}<td><span class="cell no" title="No access"></span></td>{% for i in "1234" %}<td><span class="cell own" title="Own station"></span></td>{% endfor %}</tr>
-              <tr><th scope="row">Scientist<small>Own station</small></th>{% for i in "1234" %}<td><span class="cell own" title="Own station"></span></td>{% endfor %}<td><span class="cell no" title="No access"></span></td>{% for i in "1234" %}<td><span class="cell own" title="Own station"></span></td>{% endfor %}</tr>
-              <tr><th scope="row">Sensor gateway<small>Token only</small></th>{% for i in "12345678" %}<td><span class="cell no" title="No access"></span></td>{% endfor %}<td><span class="cell own" title="Own station, upload only"></span></td></tr>
+              <tr><th scope="row">Administrator<small>NCPOR HQ, Goa</small></th>{% for i in "123456789" %}<td><span class="cell all" title="Full control, all stations"></span></td>{% endfor %}</tr>
+              <tr><th scope="row">Station leader<small>Runs own station</small></th>{% for i in "123456789" %}<td><span class="cell own" title="Full control, own station"></span></td>{% endfor %}</tr>
+              <tr><th scope="row">Operator<small>Station crew</small></th>
+                <td><span class="cell view" title="View only"></span></td>
+                <td><span class="cell entry" title="Logs weather and power readings"></span></td>
+                <td><span class="cell entry" title="Reports incidents"></span></td>
+                <td><span class="cell view" title="View only"></span></td>
+                <td><span class="cell no" title="No access"></span></td>
+                <td><span class="cell entry" title="Updates stock counts"></span></td>
+                <td><span class="cell entry" title="Updates equipment status and service"></span></td>
+                <td><span class="cell entry" title="Writes field logs"></span></td>
+                <td><span class="cell entry" title="Readings and incident reports"></span></td>
+              </tr>
+              <tr><th scope="row">Sensor gateway<small>Token only</small></th>{% for i in "12345678" %}<td><span class="cell no" title="No access"></span></td>{% endfor %}<td><span class="cell entry" title="Uploads readings for its own station"></span></td></tr>
             </tbody>
           </table>
           <div class="matrix-legend mono">
-            <span><span class="cell all"></span>All stations</span><span><span class="cell own"></span>Own station</span><span><span class="cell no"></span>No access</span>
+            <span><span class="cell all"></span>Full control · all stations</span><span><span class="cell own"></span>Full control · own station</span><span><span class="cell entry"></span>Day-to-day entries</span><span><span class="cell view"></span>View only</span><span><span class="cell no"></span>No access</span>
           </div>
         </div>
       </div>

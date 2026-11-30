@@ -43,7 +43,7 @@ ROLE_SUMMARIES = {
     User.Role.STATION_LEADER: "Runs one station. Can add and change every record there, sees medical "
                               "checks, and is emailed about the station's incidents.",
     User.Role.OPERATOR: "Station crew. Sees their station's data and makes the day-to-day entries: "
-                        "incidents, readings, stock movements, maintenance and field logs.",
+                        "incidents, readings, stock counts, equipment status and field logs.",
 }
 
 

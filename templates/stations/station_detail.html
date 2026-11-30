@@ -96,17 +96,10 @@
       </ul>
     </section>
     <section class="panel">
-      <div class="panel-head"><h2><span class="idx">L-06</span>Active research</h2></div>
+      <div class="panel-head"><h2><span class="idx">L-06</span>Latest field logs</h2><a class="text-link" href="{% url 'research:log_list' %}?station={{ st.pk }}">All ▸</a></div>
       <ul class="log compact">
-        {% for pr in projects %}<li><div class="what"><a href="{{ pr.get_absolute_url }}">{{ pr.title }}</a><span class="meta mono">{{ pr.get_discipline_display }} · {{ pr.principal_investigator }}</span></div></li>
-        {% empty %}<li class="quiet mono">No active projects.</li>{% endfor %}
-      </ul>
-    </section>
-    <section class="panel">
-      <div class="panel-head"><h2><span class="idx">L-07</span>Inbound shipments</h2></div>
-      <ul class="log compact">
-        {% for s in shipments %}<li><div class="what"><a href="{{ s.get_absolute_url }}">{{ s.reference }}</a><span class="meta mono">{{ s.get_mode_display }} · ETA {{ s.eta|date:"d M Y"|default:"TBC" }}</span></div><span class="tag tag-{{ s.status|badge_colour }}">{{ s.get_status_display }}</span></li>
-        {% empty %}<li class="quiet mono">None scheduled.</li>{% endfor %}
+        {% for log in field_logs %}<li><div class="what"><a href="{{ log.get_absolute_url }}">{{ log.activity|truncatechars:60 }}</a><span class="meta mono">{{ log.log_date|date:"d M" }}{% if log.location %} · {{ log.location }}{% endif %}</span></div></li>
+        {% empty %}<li class="quiet mono">No field logs yet.</li>{% endfor %}
       </ul>
     </section>
   </div>

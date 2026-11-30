@@ -15,10 +15,10 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
 
-from inventory.models import Item, Shipment, StockMovement
-from operations.models import Equipment, Incident, MaintenanceTask
+from inventory.models import Item
+from operations.models import Equipment, Incident
 from personnel.models import Expedition, MedicalCheck, Member
-from research.models import FieldLog, Project
+from research.models import FieldLog
 from stations.models import SitRep, Station
 from telemetry.models import PowerReading, WeatherReading
 
@@ -131,24 +131,25 @@ EQUIPMENT = [
     ("Automatic weather station", "SCIENTIFIC", "OPERATIONAL", 50, 120),
 ]
 
-PROJECTS = {
+FIELD_LOGS = {
+    # days ago, activity, location, samples / data collected
     "MAI": [
-        ("MAI-GL-01", "Mass balance of the Dronning Maud Land ice sheet margin", "GLACIOLOGY",
-         "Dr Priya Sharma", "NCPOR, Goa"),
-        ("MAI-AT-02", "Ozone, UV and aerosol monitoring at Maitri", "ATMOSPHERIC", "Amit Verma",
-         "India Meteorological Department"),
-        ("MAI-BI-03", "Lichen and moss biodiversity of Schirmacher Oasis lakes", "BIOLOGY",
-         "Dr Neha Kulkarni", "NCPOR, Goa"),
-        ("MAI-HP-04", "Physiological and psychological adaptation during winter-over", "HUMAN",
-         "Dr Arjun Mehta", "Defence Institute of Physiology & Allied Sciences"),
+        (6, "Ablation stake survey along the ice-sheet margin south of the station.", "Ice-shelf margin, line B",
+         "Stake heights for 24 stakes; GPS positions."),
+        (4, "Ozone and UV spectrometer calibration; aerosol filter changed.", "Station lab",
+         "Dobson readings and one aerosol filter."),
+        (2, "Lake water and moss sampling at Schirmacher Oasis with snow-cat support; all members returned safely.",
+         "Schirmacher Oasis, lake L-6", "8 water samples, 5 moss specimens (frozen)."),
+        (1, "Winter-over physiology check: sleep and activity logs collected from volunteers.", "Station medical room",
+         "Anonymised questionnaires and actigraphy files."),
     ],
     "BHA": [
-        ("BHA-OC-01", "Coastal ocean dynamics and sea-ice of Prydz Bay", "OCEANOGRAPHY", "Deepa Iyer",
-         "NCPOR, Goa"),
-        ("BHA-SP-02", "Polar ionosphere and geomagnetic observatory", "SPACE", "Arvind Reddy",
-         "Indian Institute of Geomagnetism"),
-        ("BHA-GE-03", "GPS geodesy and crustal deformation of the Larsemann Hills", "GEOLOGY",
-         "Sunita Nair", "Geological Survey of India"),
+        (5, "CTD cast and sea-ice thickness drilling off the station jetty.", "Prydz Bay, site 2",
+         "CTD profile to 120 m; 3 ice-thickness holes."),
+        (3, "Magnetometer and ionosonde routine checks.", "Geomagnetic observatory hut",
+         "Daily magnetograms backed up to station NAS."),
+        (1, "GPS benchmark re-survey on the Larsemann Hills.", "Larsemann Hills, BM-4",
+         "6 h static GPS session."),
     ],
 }
 
@@ -176,9 +177,9 @@ class Command(BaseCommand):
         expeditions = self._expeditions()
         members = self._members(stations, expeditions, users)
         self._medical(members, users)
-        self._inventory(stations, users)
-        self._equipment(stations, users)
-        self._projects(stations, expeditions, users)
+        self._inventory(stations)
+        self._equipment(stations)
+        self._field_logs(stations, users)
         self._sitreps(stations, members, users)
         self._incidents(stations, users)
         self._telemetry(stations)
@@ -284,7 +285,7 @@ class Command(BaseCommand):
                     notes="Mild frostbite on left hand fingers, light duty for 5 days." if not fit else "",
                 )
 
-    def _inventory(self, stations, users):
+    def _inventory(self, stations):
         for code, factor in (("MAI", 1.0), ("BHA", 1.2)):
             st = stations[code]
             for name, cat, unit, qty, minimum, location in ITEMS:
@@ -293,105 +294,32 @@ class Command(BaseCommand):
                     q = 9
                 if code == "BHA" and name == "Frozen vegetables":
                     q = 610
-                item = Item.objects.create(
+                Item.objects.create(
                     station=st, name=name, category=cat, unit=unit,
                     quantity=Decimal(str(round(q))), min_threshold=Decimal(str(minimum)), storage_location=location,
                 )
-                if cat in ("FOOD", "FUEL"):
-                    by = users["maitri_leader"] if code == "MAI" else users["bharati_leader"]
-                    for days in (6, 3, 1):
-                        StockMovement.objects.create(
-                            item=item, kind=StockMovement.Kind.OUT,
-                            quantity=Decimal(str(round(float(item.quantity) * 0.004, 2))),
-                            note="Daily consumption", performed_by=by,
-                            created_at=self.now - timedelta(days=days),
-                        )
-                        item.refresh_from_db()
 
-        Shipment.objects.create(
-            reference="SHP-46-01", station=stations["MAI"], mode=Shipment.Mode.SHIP,
-            carrier="Chartered ice-class cargo vessel", origin="Cape Town",
-            departure_date=self.today - timedelta(days=6), eta=self.today + timedelta(days=12),
-            status=Shipment.Status.IN_TRANSIT, weight_tonnes=Decimal("1450"),
-            cargo_summary="Arctic-grade diesel (900 kL), frozen and dry rations, construction material, "
-                          "generator spares, scientific equipment for ISEA-46.",
-        )
-        Shipment.objects.create(
-            reference="AIR-46-03", station=stations["MAI"], mode=Shipment.Mode.AIR,
-            carrier="DROMLAN intercontinental flight", origin="Cape Town",
-            departure_date=self.today + timedelta(days=8), eta=self.today + timedelta(days=9),
-            status=Shipment.Status.PLANNED, weight_tonnes=Decimal("3.2"),
-            cargo_summary="ISEA-46 summer team (12 members), medical oxygen, fresh food, mail.",
-        )
-        Shipment.objects.create(
-            reference="SHP-46-02", station=stations["BHA"], mode=Shipment.Mode.SHIP,
-            carrier="Chartered ice-class cargo vessel", origin="Cape Town",
-            departure_date=self.today - timedelta(days=2), eta=self.today + timedelta(days=24),
-            status=Shipment.Status.DELAYED, weight_tonnes=Decimal("980"),
-            cargo_summary="Fuel, rations, replacement wind turbine blades. Delayed by heavy pack ice in Prydz Bay.",
-        )
-        Shipment.objects.create(
-            reference="SHP-45-04", station=stations["BHA"], mode=Shipment.Mode.HELI,
-            carrier="Ship-borne helicopter", origin="Vessel anchorage",
-            departure_date=date(2026, 2, 20), eta=date(2026, 2, 21), status=Shipment.Status.DELIVERED,
-            weight_tonnes=Decimal("12.5"), cargo_summary="End-of-season resupply for the wintering team.",
-        )
-
-    def _equipment(self, stations, users):
+    def _equipment(self, stations):
         for code in ("MAI", "BHA"):
             st = stations[code]
             for name, kind, status, since, interval in EQUIPMENT:
                 if code == "BHA" and name.startswith("Hagglunds"):
                     status = "OPERATIONAL"
-                eq = Equipment.objects.create(
+                Equipment.objects.create(
                     station=st, name=name, kind=kind, status=status,
                     serial_number=f"{code}-{kind[:3]}-{random.randint(1000, 9999)}",
                     commissioned_on=date(2012 if code == "BHA" else 2010, 3, 1),
                     last_serviced_on=self.today - timedelta(days=since), service_interval_days=interval,
                 )
-                engineer = users["bharati_operator"] if code == "BHA" else users["maitri_leader"]
-                if status == "MAINTENANCE":
-                    MaintenanceTask.objects.create(
-                        equipment=eq, title="Replace turbocharger and coolant pump", priority="HIGH",
-                        status="IN_PROGRESS", due_date=self.today + timedelta(days=2), assigned_to=engineer,
-                        description="Overheating observed during peak load. Spares drawn from workshop.",
-                    )
-                if status == "FAULTY":
-                    MaintenanceTask.objects.create(
-                        equipment=eq, title="Diagnose transmission failure", priority="MEDIUM",
-                        status="OPEN", due_date=self.today + timedelta(days=10), assigned_to=engineer,
-                        description="Vehicle will not engage gear. Spare gearbox requested on SHP-46-01.",
-                    )
-                if kind == "HVAC":
-                    MaintenanceTask.objects.create(
-                        equipment=eq, title="Monthly burner cleaning", priority="LOW", status="OPEN",
-                        due_date=self.today + timedelta(days=5), assigned_to=engineer,
-                    )
-                if kind == "WATER":
-                    MaintenanceTask.objects.create(
-                        equipment=eq, title="Replace RO membranes", priority="MEDIUM", status="DONE",
-                        due_date=self.today - timedelta(days=12), assigned_to=engineer,
-                    )
 
-    def _projects(self, stations, expeditions, users):
-        for code, projects in PROJECTS.items():
-            for pcode, title, discipline, pi, inst in projects:
-                project = Project.objects.create(
-                    code=pcode, title=title, station=stations[code], expedition=expeditions["ISEA-45"],
-                    discipline=discipline, principal_investigator=pi, institution=inst,
-                    status=Project.Status.ACTIVE, start_date=date(2025, 12, 15),
-                    objectives="Continue the long-term observation series and transmit summary data to "
-                               "NCPOR HQ weekly over the satellite link.",
+    def _field_logs(self, stations, users):
+        authors = {"MAI": users["maitri_operator"], "BHA": users["bharati_operator"]}
+        for code, logs in FIELD_LOGS.items():
+            for days, activity, location, data in logs:
+                FieldLog.objects.create(
+                    station=stations[code], log_date=self.today - timedelta(days=days), location=location,
+                    activity=activity, data_collected=data, author=authors[code],
                 )
-                for days, activity, loc in [
-                    (6, "Routine observations and instrument calibration.", "Station lab"),
-                    (2, "Field sampling trip with snow-cat support; all members returned safely.", "Field site 3"),
-                ]:
-                    FieldLog.objects.create(
-                        project=project, log_date=self.today - timedelta(days=days), location=loc,
-                        activity=activity, data_collected="Raw data backed up to station NAS and queued for upload.",
-                        author=users["maitri_operator"] if code == "MAI" else users["bharati_leader"],
-                    )
 
     def _sitreps(self, stations, members, users):
         crew = {code: sum(1 for m in members if m.station.code == code and m.status != Member.Status.IN_TRANSIT)
@@ -414,7 +342,7 @@ class Command(BaseCommand):
                     activities="Routine station upkeep, scientific observations as per schedule, "
                                "daily radio check with HQ completed.",
                     issues=issues,
-                    requests_to_hq="Confirm ETA of SHP-46-01." if days == 0 else "",
+                    requests_to_hq="Confirm ETA of the resupply vessel." if days == 0 else "",
                     author=users[leader],
                 )
 

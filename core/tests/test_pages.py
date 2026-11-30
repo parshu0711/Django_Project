@@ -9,12 +9,11 @@ LIST_AND_CREATE_PAGES = [
     "stations:station_list", "stations:station_create", "stations:sitrep_list", "stations:sitrep_create",
     "personnel:member_list", "personnel:member_create", "personnel:expedition_list", "personnel:expedition_create",
     "personnel:medical_list", "personnel:medical_create",
-    "inventory:item_list", "inventory:item_create", "inventory:movement_list", "inventory:movement_create",
-    "inventory:shipment_list", "inventory:shipment_create",
-    "operations:equipment_list", "operations:equipment_create", "operations:task_list", "operations:task_create",
+    "inventory:item_list", "inventory:item_create",
+    "operations:equipment_list", "operations:equipment_create",
     "operations:incident_list", "operations:incident_create",
     "telemetry:weather_list", "telemetry:weather_create", "telemetry:power_list", "telemetry:power_create",
-    "research:project_list", "research:project_create", "research:log_list", "research:log_create",
+    "research:log_list", "research:log_create",
 ]
 HQ_ONLY_WRITE = {"stations:station_create", "personnel:expedition_create"}
 
@@ -141,13 +140,13 @@ class TopNavigationTests(PolarFixtures, TestCase):
         self.assertIn('<header class="topbar"', html)
         self.assertIn('<nav class="appnav" aria-label="Main navigation">', html)
         self.assertNotIn("sidebar", html)
-        for menu in ("Stations", "Telemetry", "People", "Logistics", "Operations", "Science"):
+        for menu in ("Stations", "Telemetry", "People", "Stores", "Equipment", "Field logs"):
             self.assertIn(f"<span>{menu}</span>", html)
 
     def test_active_menu_is_highlighted(self):
         self.login(self.hq)
         html = self.client.get(reverse("inventory:item_list")).content.decode()
-        self.assertRegex(html, r'class="nav-btn active"[^>]*><span class="idx">04</span><span>Logistics')
+        self.assertRegex(html, r'class="nav-link active"[^>]*><span class="idx">04</span><span>Stores')
         self.assertNotRegex(html, r'class="nav-btn active"[^>]*><span class="idx">03</span><span>People')
         self.assertNotRegex(html, r'class="nav-link active"[^>]*><span class="idx">00</span><span>Dashboard')
 
@@ -191,7 +190,7 @@ class PageSmokeTests(PolarFixtures, TestCase):
             "stations:station": self.mai, "personnel:member": self.mai_member,
             "personnel:expedition": self.expedition, "inventory:item": self.mai_diesel,
             "operations:equipment": self.mai_generator, "operations:incident": self.bha_incident,
-            "research:project": self.mai_project,
+            "research:log": self.mai_log,
         }
         for base, obj in objects.items():
             for suffix in ("detail", "edit"):

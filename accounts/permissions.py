@@ -18,15 +18,11 @@ RULES = {
     "stations:sitrep": ("Situation reports (SITREPs)", LEADER, LEADER),
     "personnel:member": ("Crew members", LEADER, LEADER),
     "personnel:medical": ("Medical checks", LEADER, LEADER),
-    "inventory:item": ("Stock items", LEADER, LEADER),
-    "inventory:shipment": ("Shipments", LEADER, LEADER),
-    "operations:equipment": ("Equipment", LEADER, LEADER),
-    "research:project": ("Research projects", LEADER, LEADER),
+    "inventory:item": ("Stock items (add / update counts)", LEADER, OPERATOR),
+    "operations:equipment": ("Equipment (add / update status and service)", LEADER, OPERATOR),
     "operations:incident": ("Incidents (report / update)", OPERATOR, LEADER),
-    "inventory:movement": ("Stock movements", OPERATOR, LEADER),
     "telemetry:weather": ("Weather readings", OPERATOR, LEADER),
     "telemetry:power": ("Power & fuel readings", OPERATOR, LEADER),
-    "operations:task": ("Maintenance tasks", OPERATOR, OPERATOR),
     "research:log": ("Field logs", OPERATOR, OPERATOR),
 }
 
@@ -56,7 +52,7 @@ def required_role(key, action="add"):
 
 def denied_message(user, key, action="add"):
     """e.g. "Operators can't add equipment. Ask your station leader." """
-    title = RULES.get(key, ("these records",))[0].lower()
+    title = RULES.get(key, ("these records",))[0].split(" (")[0].lower()   # "Stock items (…)" -> "stock items"
     needed = required_role(key, action)
     who = "an administrator at NCPOR HQ" if needed == User.Role.HQ_ADMIN else "your station leader"
     return f"{user.get_role_display()}s can't {action} {title}. Ask {who}."

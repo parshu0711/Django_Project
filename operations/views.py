@@ -2,7 +2,7 @@ from django import forms
 
 from core.mixins import CrudCreateView, CrudDetailView, CrudListView, CrudUpdateView
 
-from .models import Equipment, Incident, MaintenanceTask
+from .models import Equipment, Incident
 
 # ---------------------------------------------------------------- equipment
 EQUIPMENT_FIELDS = [
@@ -38,50 +38,7 @@ class EquipmentUpdate(EquipmentBase, CrudUpdateView):
 
 
 class EquipmentDetail(EquipmentBase, CrudDetailView):
-    badge_fields = ("status",)
-    related = ({
-        "title": "Maintenance tasks",
-        "attr": "tasks",
-        "columns": (("Task", "title"), ("Priority", "priority"), ("Status", "status"), ("Due", "due_date"),
-                    ("Assigned to", "assigned_to"), ("Completed", "completed_at")),
-        "badge_fields": ("priority", "status"),
-        "add": ("operations:task_create", "equipment"),
-    },)
-
-
-# -------------------------------------------------------------- maintenance
-TASK_FIELDS = ["equipment", "title", "description", "priority", "status", "due_date", "assigned_to"]
-
-
-class TaskBase:
-    model = MaintenanceTask
-    url_base = "operations:task"
-    station_field = "equipment__station"
-
-
-class TaskList(TaskBase, CrudListView):
-    title = "Maintenance tasks"
-    subtitle = "Preventive and breakdown maintenance work orders"
-    related = ("equipment", "equipment__station", "assigned_to")
-    columns = (
-        ("Task", "title"), ("Equipment", "equipment.name"), ("Station", "equipment.station"),
-        ("Priority", "priority"), ("Status", "status"), ("Due", "due_date"), ("Assigned to", "assigned_to"),
-    )
-    badge_fields = ("priority", "status")
-    search_fields = ("title", "description", "equipment__name")
-    filter_fields = ("priority", "status")
-
-
-class TaskCreate(TaskBase, CrudCreateView):
-    fields = TASK_FIELDS
-
-
-class TaskUpdate(TaskBase, CrudUpdateView):
-    fields = TASK_FIELDS
-
-
-class TaskDetail(TaskBase, CrudDetailView):
-    badge_fields = ("priority", "status")
+    badge_fields = ("status", "service_state")
 
 
 # ---------------------------------------------------------------- incidents

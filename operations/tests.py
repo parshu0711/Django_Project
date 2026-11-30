@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from core.testing import PolarFixtures
 
-from .models import Equipment, Incident, MaintenanceTask
+from .models import Equipment, Incident
 
 
 class IncidentEmailTests(PolarFixtures, TestCase):
@@ -91,44 +91,6 @@ class IncidentEmailTests(PolarFixtures, TestCase):
         incident.status = Incident.Status.OPEN
         incident.save()
         self.assertIsNone(incident.resolved_at)
-
-
-class MaintenanceTests(PolarFixtures, TestCase):
-    def test_completing_a_task_services_the_equipment(self):
-        task = MaintenanceTask.objects.create(equipment=self.mai_generator, title="Oil change")
-        self.assertIsNone(task.completed_at)
-        task.status = MaintenanceTask.Status.DONE
-        task.save()
-        self.mai_generator.refresh_from_db()
-        self.assertIsNotNone(task.completed_at)
-        self.assertEqual(self.mai_generator.last_serviced_on, timezone.localdate())
-
-    def test_reopening_clears_completion(self):
-        task = MaintenanceTask.objects.create(equipment=self.mai_generator, title="Oil change",
-                                              status=MaintenanceTask.Status.DONE)
-        task.status = MaintenanceTask.Status.IN_PROGRESS
-        task.save()
-        self.assertIsNone(task.completed_at)
-
-    def test_completion_is_atomic_with_the_task_save(self):
-        task = MaintenanceTask.objects.create(equipment=self.mai_generator, title="Oil change")
-        task.status = MaintenanceTask.Status.DONE
-        with mock.patch("django.db.models.Model.save", side_effect=RuntimeError("db error")):
-            with self.assertRaises(RuntimeError):
-                task.save()
-        self.mai_generator.refresh_from_db()
-        self.assertIsNone(self.mai_generator.last_serviced_on)
-
-    def test_completing_through_the_web_form(self):
-        task = MaintenanceTask.objects.create(equipment=self.mai_generator, title="Filter swap")
-        self.login(self.mai_leader)
-        self.client.post(f"/operations/maintenance/{task.pk}/edit/", {
-            "equipment": self.mai_generator.pk, "title": "Filter swap", "priority": "MEDIUM", "status": "DONE",
-        })
-        task.refresh_from_db()
-        self.assertEqual(task.status, MaintenanceTask.Status.DONE)
-        self.mai_generator.refresh_from_db()
-        self.assertIsNotNone(self.mai_generator.last_serviced_on)
 
 
 class EquipmentServiceStateTests(PolarFixtures, TestCase):

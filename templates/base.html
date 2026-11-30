@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/light/style.css">
-  <link rel="stylesheet" href="{% static 'css/polarops.css' %}?v=14">
+  <link rel="stylesheet" href="{% static 'css/polarops.css' %}?v=15">
   {% block extra_head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -56,32 +56,16 @@
         </div>
       </div>
 
-      <div class="nav-item" data-dropdown>
-        <button class="nav-btn {% active 'inventory:' %}" type="button" aria-expanded="false" aria-haspopup="true"><span class="idx">04</span><span>Logistics</span><i class="caret" aria-hidden="true"></i></button>
-        <div class="menu-panel">
-          <div class="menu-head"><span>04 / Logistics</span><span>Stores</span></div>
-          <a class="menu-item" href="{% url 'inventory:item_list' %}"><i class="ph-light ph-package"></i><span><strong>Stock items</strong><small>Fuel, food, medical and spares</small></span></a>
-          <a class="menu-item" href="{% url 'inventory:movement_list' %}"><i class="ph-light ph-arrows-left-right"></i><span><strong>Stock movements</strong><small>Audit trail of receipts and issues</small></span></a>
-          <a class="menu-item" href="{% url 'inventory:shipment_list' %}"><i class="ph-light ph-boat"></i><span><strong>Shipments</strong><small>Ship, DROMLAN and helicopter resupply</small></span></a>
-        </div>
+      <div class="nav-item">
+        <a class="nav-link {% active 'inventory:' %}" href="{% url 'inventory:item_list' %}" title="Stock items: fuel, food, medical and spares"><span class="idx">04</span><span>Stores</span></a>
       </div>
 
-      <div class="nav-item" data-dropdown>
-        <button class="nav-btn {% active 'operations:equipment' 'operations:task' %}" type="button" aria-expanded="false" aria-haspopup="true"><span class="idx">05</span><span>Operations</span><i class="caret" aria-hidden="true"></i></button>
-        <div class="menu-panel">
-          <div class="menu-head"><span>05 / Operations</span><span>Upkeep</span></div>
-          <a class="menu-item" href="{% url 'operations:equipment_list' %}"><i class="ph-light ph-gear-six"></i><span><strong>Equipment</strong><small>Register and service schedule</small></span></a>
-          <a class="menu-item" href="{% url 'operations:task_list' %}"><i class="ph-light ph-wrench"></i><span><strong>Maintenance</strong><small>Work orders and repairs</small></span></a>
-        </div>
+      <div class="nav-item">
+        <a class="nav-link {% active 'operations:equipment' %}" href="{% url 'operations:equipment_list' %}" title="Equipment register and service schedule"><span class="idx">05</span><span>Equipment</span></a>
       </div>
 
-      <div class="nav-item" data-dropdown>
-        <button class="nav-btn {% active 'research:' %}" type="button" aria-expanded="false" aria-haspopup="true"><span class="idx">06</span><span>Science</span><i class="caret" aria-hidden="true"></i></button>
-        <div class="menu-panel">
-          <div class="menu-head"><span>06 / Science</span><span>Research</span></div>
-          <a class="menu-item" href="{% url 'research:project_list' %}"><i class="ph-light ph-binoculars"></i><span><strong>Research projects</strong><small>Glaciology, atmosphere, biology and more</small></span></a>
-          <a class="menu-item" href="{% url 'research:log_list' %}"><i class="ph-light ph-pencil-line"></i><span><strong>Field logs</strong><small>Daily field activity and samples</small></span></a>
-        </div>
+      <div class="nav-item">
+        <a class="nav-link {% active 'research:' %}" href="{% url 'research:log_list' %}" title="Daily field activity and samples"><span class="idx">06</span><span>Field logs</span></a>
       </div>
     </nav>
 

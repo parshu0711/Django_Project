@@ -5,10 +5,8 @@ from django.utils import timezone
 from django.views.generic import DetailView
 
 from core.mixins import CrudCreateView, CrudDetailView, CrudListView, CrudUpdateView, StationScopedMixin
-from inventory.models import Shipment
 from operations.models import Incident
 from personnel.models import Member
-from research.models import Project
 
 from .models import SitRep, Station
 
@@ -83,8 +81,7 @@ class StationDetail(StationScopedMixin, DetailView):
         ctx["equipment_summary"] = dict(st.equipment.values_list("status").annotate(n=Count("id")))
         ctx["incidents"] = st.incidents.exclude(status=Incident.Status.RESOLVED)[:10]
         ctx["sitreps"] = st.sitreps.select_related("author")[:5]
-        ctx["projects"] = st.projects.filter(status=Project.Status.ACTIVE)
-        ctx["shipments"] = st.shipments.exclude(status=Shipment.Status.DELIVERED).order_by("eta")
+        ctx["field_logs"] = st.field_logs.all()[:4]
         return ctx
 
 

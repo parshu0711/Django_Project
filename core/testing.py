@@ -8,7 +8,7 @@ from rest_framework.authtoken.models import Token
 from inventory.models import Item
 from operations.models import Equipment, Incident
 from personnel.models import Expedition, Member
-from research.models import Project
+from research.models import FieldLog
 from stations.models import Station
 
 TEST_PASSWORD = "Ice-Shelf-2026!"
@@ -56,10 +56,8 @@ class PolarFixtures:
         cls.mai_generator = Equipment.objects.create(station=cls.mai, name="DG set 1", kind=Equipment.Kind.GENERATOR)
         cls.bha_generator = Equipment.objects.create(station=cls.bha, name="DG set A", kind=Equipment.Kind.GENERATOR)
 
-        cls.mai_project = Project.objects.create(code="GLAC-1", title="Ice core study", station=cls.mai,
-                                                 principal_investigator="Dr. Rao")
-        cls.bha_project = Project.objects.create(code="ATM-2", title="Aurora watch", station=cls.bha,
-                                                 principal_investigator="Dr. Iyer")
+        cls.mai_log = FieldLog.objects.create(station=cls.mai, activity="Ice core drilling", location="Site 3")
+        cls.bha_log = FieldLog.objects.create(station=cls.bha, activity="Aurora camera check")
 
         cls.bha_incident = Incident.objects.create(station=cls.bha, title="Generator trip", description="Tripped",
                                                    severity=Incident.Severity.LOW)

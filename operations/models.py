@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import models, transaction
+from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 
@@ -60,53 +60,6 @@ class Equipment(models.Model):
         if due <= today + timedelta(days=14):
             return "DUE_SOON"
         return "OK"
-
-
-class MaintenanceTask(models.Model):
-    class Priority(models.TextChoices):
-        LOW = "LOW", "Low"
-        MEDIUM = "MEDIUM", "Medium"
-        HIGH = "HIGH", "High"
-        CRITICAL = "CRITICAL", "Critical"
-
-    class Status(models.TextChoices):
-        OPEN = "OPEN", "Open"
-        IN_PROGRESS = "IN_PROGRESS", "In progress"
-        DONE = "DONE", "Done"
-
-    equipment = models.ForeignKey(Equipment, on_delete=models.CASCADE, related_name="tasks")
-    title = models.CharField(max_length=150)
-    description = models.TextField(blank=True)
-    priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.MEDIUM)
-    status = models.CharField(max_length=12, choices=Status.choices, default=Status.OPEN)
-    due_date = models.DateField(null=True, blank=True)
-    assigned_to = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="maintenance_tasks"
-    )
-    created_at = models.DateTimeField(auto_now_add=True)
-    completed_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        ordering = ["-status", "due_date"]  # OPEN, IN_PROGRESS, DONE
-        verbose_name = "maintenance task"
-
-    def __str__(self):
-        return self.title
-
-    def get_absolute_url(self):
-        return reverse("operations:task_detail", args=[self.pk])
-
-    def save(self, *args, **kwargs):
-        just_completed = self.status == self.Status.DONE and not self.completed_at
-        if just_completed:
-            self.completed_at = timezone.now()
-        elif self.status != self.Status.DONE:
-            self.completed_at = None
-        with transaction.atomic():
-            super().save(*args, **kwargs)
-            if just_completed:
-                # completing a task counts as a service of the equipment
-                Equipment.objects.filter(pk=self.equipment_id).update(last_serviced_on=timezone.localdate())
 
 
 class Incident(models.Model):

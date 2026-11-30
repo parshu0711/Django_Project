@@ -56,12 +56,12 @@
   <a class="kpi" href="{% url 'operations:equipment_list' %}?status=FAULTY">
     <span class="k mono"><span>05 Equipment</span><i class="ph-light ph-arrow-up-right"></i></span>
     <span class="v" data-fx="count" data-to="{{ kpis.faulty }}">{{ kpis.faulty }}</span>
-    <span class="s">Faulty · {{ kpis.open_tasks }} open work orders</span>
+    <span class="s">Faulty · {{ kpis.in_maintenance }} under maintenance</span>
   </a>
-  <a class="kpi" href="{% url 'inventory:shipment_list' %}">
-    <span class="k mono"><span>06 Resupply</span><i class="ph-light ph-arrow-up-right"></i></span>
-    <span class="v" data-fx="count" data-to="{{ kpis.shipments }}">{{ kpis.shipments }}</span>
-    <span class="s">Shipments en route or planned</span>
+  <a class="kpi" href="{% url 'research:log_list' %}">
+    <span class="k mono"><span>06 Science</span><i class="ph-light ph-arrow-up-right"></i></span>
+    <span class="v" data-fx="count" data-to="{{ kpis.field_logs_week }}">{{ kpis.field_logs_week }}</span>
+    <span class="s">Field logs in the last 7 days</span>
   </a>
 </nav>
 
@@ -170,11 +170,11 @@
     </ul>
   </section>
   <section class="panel">
-    <div class="panel-head"><h2><span class="idx">L-03</span>Resupply</h2><a class="text-link" href="{% url 'inventory:shipment_list' %}">All ▸</a></div>
+    <div class="panel-head"><h2><span class="idx">L-03</span>Field logs</h2><a class="text-link" href="{% url 'research:log_list' %}">All ▸</a></div>
     <ul class="log compact">
-      {% for s in shipments %}
-        <li><div class="what"><a href="{{ s.get_absolute_url }}">{{ s.reference }}</a><span class="meta mono">{{ s.get_mode_display }} → {{ s.station.code }} · ETA {{ s.eta|date:"d M Y"|default:"TBC" }}</span></div><span class="tag tag-{{ s.status|badge_colour }}">{{ s.get_status_display }}</span></li>
-      {% empty %}<li class="quiet mono">No shipments scheduled.</li>{% endfor %}
+      {% for log in recent_logs %}
+        <li><div class="what"><a href="{{ log.get_absolute_url }}">{{ log.activity|truncatechars:70 }}</a><span class="meta mono">{{ log.station.code }} · {{ log.log_date|date:"d M" }}{% if log.author %} · {{ log.author }}{% endif %}</span></div></li>
+      {% empty %}<li class="quiet mono">No field logs yet.</li>{% endfor %}
     </ul>
   </section>
 </div>

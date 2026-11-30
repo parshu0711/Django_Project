@@ -6,9 +6,10 @@ from django.db.models import F, Max
 from django.shortcuts import render
 from django.utils import timezone
 
-from inventory.models import Item, Shipment
-from operations.models import Equipment, Incident, MaintenanceTask
+from inventory.models import Item
+from operations.models import Equipment, Incident
 from personnel.models import Member
+from research.models import FieldLog
 from stations.models import Station
 from telemetry.models import PowerReading, WeatherReading
 
@@ -90,10 +91,10 @@ def dashboard(request):
         ).count(),
         "low_stock": Item.objects.filter(station__in=ids, quantity__lte=F("min_threshold")).count(),
         "faulty": Equipment.objects.filter(station__in=ids, status=Equipment.Status.FAULTY).count(),
-        "open_tasks": MaintenanceTask.objects.filter(equipment__station__in=ids).exclude(
-            status=MaintenanceTask.Status.DONE
+        "in_maintenance": Equipment.objects.filter(station__in=ids, status=Equipment.Status.MAINTENANCE).count(),
+        "field_logs_week": FieldLog.objects.filter(
+            station__in=ids, log_date__gte=timezone.localdate() - timedelta(days=7)
         ).count(),
-        "shipments": Shipment.objects.filter(station__in=ids).exclude(status=Shipment.Status.DELIVERED).count(),
     }
 
     # Charts show the 72 hours up to the newest stored reading, not up to "now": if the satellite
@@ -135,10 +136,7 @@ def dashboard(request):
         "low_stock_items": Item.objects.filter(station__in=ids, quantity__lte=F("min_threshold")).select_related(
             "station"
         )[:8],
-        "shipments": Shipment.objects.filter(station__in=ids)
-        .exclude(status=Shipment.Status.DELIVERED)
-        .select_related("station")
-        .order_by("eta")[:5],
+        "recent_logs": FieldLog.objects.filter(station__in=ids).select_related("station", "author")[:5],
         "chart_data": {"temperature": temp_series, "wind": wind_series, "fuel": fuel_series},
         "weather_feed": _feed_state(weather_end),
         "power_feed": _feed_state(power_end),

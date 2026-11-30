@@ -4,7 +4,6 @@ from django.urls import reverse
 
 from core.testing import PolarFixtures
 from operations.models import Incident
-from research.models import FieldLog
 
 
 class StationScopingTests(PolarFixtures, TestCase):
@@ -24,12 +23,10 @@ class StationScopingTests(PolarFixtures, TestCase):
         response = self.client.get(reverse("inventory:item_list"), {"station": self.bha.pk})
         self.assertEqual(list(response.context["object_list"]), [self.bha_rice])
 
-    def test_nested_station_lookups_are_scoped(self):
-        FieldLog.objects.create(project=self.mai_project, activity="Drilled core")
-        FieldLog.objects.create(project=self.bha_project, activity="Camera check")
+    def test_field_logs_are_scoped(self):
         self.login(self.bha_operator)
         logs = self.client.get(reverse("research:log_list")).context["object_list"]
-        self.assertEqual([log.activity for log in logs], ["Camera check"])
+        self.assertEqual([log.activity for log in logs], ["Aurora camera check"])
 
     def test_other_station_records_are_404(self):
         self.login(self.mai_leader)
@@ -54,8 +51,8 @@ class StationScopingTests(PolarFixtures, TestCase):
         form = self.client.get(reverse("operations:incident_create")).context["form"]
         self.assertEqual(list(form.fields["station"].queryset), [self.mai])
         self.assertEqual(form.initial["station"], self.mai.pk)
-        task_form = self.client.get(reverse("operations:task_create")).context["form"]
-        self.assertEqual(list(task_form.fields["equipment"].queryset), [self.mai_generator])
+        log_form = self.client.get(reverse("research:log_create")).context["form"]
+        self.assertEqual(list(log_form.fields["station"].queryset), [self.mai])
 
     def test_cannot_post_for_another_station(self):
         self.login(self.mai_leader)
@@ -79,8 +76,8 @@ class StationScopingTests(PolarFixtures, TestCase):
 
     def test_prefill_from_query_string(self):
         self.login(self.mai_leader)
-        form = self.client.get(reverse("inventory:movement_create"), {"item": self.mai_diesel.pk}).context["form"]
-        self.assertEqual(str(form.initial["item"]), str(self.mai_diesel.pk))
+        form = self.client.get(reverse("operations:incident_create"), {"title": "Whiteout"}).context["form"]
+        self.assertEqual(form.initial["title"], "Whiteout")
 
 
 class MedicalConfidentialityTests(PolarFixtures, TestCase):
