@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load polar_tags static %}
+{% extends "base.html" %}{% load static %}
 {% block title %}Command deck{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
@@ -21,14 +21,13 @@
     <span class="eyebrow mono" data-fx="decrypt">Command deck — {% now "D d M Y" %}</span>
     <h1 class="deck-title">{{ greeting }}, {{ user.first_name|default:user.username }}</h1>
     <div class="deck-sub">
-      <span>Live status of {% if user.is_hq %}all Indian Antarctic stations{% else %}{{ user.station.name|default:"your station" }}{% endif %}.</span>
+      <span>Live status of {% if is_admin %}all Indian Antarctic stations{% else %}{{ my_station.name|default:"your station" }}{% endif %}.</span>
       <span class="live mono"><span class="fx-shiny">Live</span> · updated <span id="live-updated">just now</span></span>
     </div>
   </div>
   <div class="deck-actions">
-    {% can_create 'operations:incident' as may_report %}{% can_create 'stations:sitrep' as may_sitrep %}
-    {% if may_report %}<a class="btn btn-signal btn-sm" href="{% url 'operations:incident_create' %}"><span class="spark" aria-hidden="true"></span>Report incident</a>{% endif %}
-    {% if may_sitrep %}<a class="btn btn-ghost btn-sm" href="{% url 'stations:sitrep_create' %}"><i class="ph-light ph-note-pencil"></i>New SITREP</a>{% else %}<a class="btn btn-ghost btn-sm" href="{% url 'telemetry:weather_create' %}"><i class="ph-light ph-cloud-snow"></i>Log weather</a>{% endif %}
+    {% if can_report %}<a class="btn btn-signal btn-sm" href="{% url 'operations:incident_create' %}"><span class="spark" aria-hidden="true"></span>Report incident</a>{% endif %}
+    {% if can_sitrep %}<a class="btn btn-ghost btn-sm" href="{% url 'stations:sitrep_create' %}"><i class="ph-light ph-note-pencil"></i>New SITREP</a>{% else %}<a class="btn btn-ghost btn-sm" href="{% url 'telemetry:weather_create' %}"><i class="ph-light ph-cloud-snow"></i>Log weather</a>{% endif %}
   </div>
 </section>
 
@@ -74,15 +73,15 @@
         <a class="inst-name" href="{{ st.get_absolute_url }}">{{ st.name }}</a>
         <div class="inst-meta mono">{{ st.code }} · {{ st.latitude|floatformat:2 }}°, {{ st.longitude|floatformat:2 }}°</div>
       </div>
-      {% if c.sitrep %}<span class="tag tag-{{ c.sitrep.overall_status|badge_colour }}" title="Latest SITREP {{ c.sitrep.report_date }}">SITREP {{ c.sitrep.get_overall_status_display }}</span>
-      {% else %}<span class="tag tag-{{ st.status|badge_colour }}">{{ st.get_status_display }}</span>{% endif %}
+      {% if c.sitrep %}<span class="tag tag-{{ c.sitrep.status_colour }}" title="Latest SITREP {{ c.sitrep.report_date }}">SITREP {{ c.sitrep.get_overall_status_display }}</span>
+      {% else %}<span class="tag tag-{{ st.status_colour }}">{{ st.get_status_display }}</span>{% endif %}
     </header>
     {% if w or p %}
     <div>
       <div class="readouts">
         <div class="readout"><span class="k mono">Air temp</span><span class="v"><span data-live="temp-{{ st.pk }}">{{ w.temperature_c|floatformat:1 }}</span><small>°C</small></span></div>
         <div class="readout wind">
-          <span class="k mono">Wind {% wind_dir w.wind_direction_deg %}</span>
+          <span class="k mono">Wind {{ w.wind_compass }}</span>
           <svg class="windrose" viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
             <circle cx="23" cy="23" r="21" stroke-opacity=".35"/><circle cx="23" cy="23" r="12" stroke-opacity=".2"/>
             <path d="M23 2v4M23 40v4M2 23h4M40 23h4" stroke-opacity=".5"/>
@@ -95,7 +94,7 @@
       <div class="gauges">
         <div>
           <div class="gauge-k mono"><span>Fuel reserve</span><strong data-live="fuel-{{ st.pk }}">{{ p.fuel_level_pct|floatformat:0 }}%</strong></div>
-          <div class="seg" role="meter" aria-label="Fuel reserve" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p.fuel_level_pct|floatformat:0 }}"><div class="seg-fill bar-{{ p.fuel_level_pct|pct_class }}" data-live-bar="fuel-{{ st.pk }}" style="width: {{ p.fuel_level_pct|floatformat:0 }}%"></div></div>
+          <div class="seg" role="meter" aria-label="Fuel reserve" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ p.fuel_level_pct|floatformat:0 }}"><div class="seg-fill bar-{{ p.fuel_colour }}" data-live-bar="fuel-{{ st.pk }}" style="width: {{ p.fuel_level_pct|floatformat:0 }}%"></div></div>
         </div>
         <div>
           <div class="gauge-k mono"><span>Renewable share</span><strong data-live="renew-{{ st.pk }}">{{ p.renewable_pct|floatformat:0 }}%</strong></div>
@@ -105,7 +104,7 @@
       </div>
     </div>
     <footer class="inst-foot mono">
-      <span><i class="ph-light ph-clock"></i> <span data-live="seen-{{ st.pk }}">{{ w.recorded_at|ago }}</span></span>
+      <span><i class="ph-light ph-clock"></i> <span data-live="seen-{{ st.pk }}">{{ w.ago }}</span></span>
       {% if c.open_incidents %}<a class="alert-link" href="{% url 'operations:incident_list' %}?open=1&station={{ st.pk }}">{{ c.open_incidents }} open incident{{ c.open_incidents|pluralize }} ▸</a>
       {% else %}<span class="t-ok">No open incidents</span>{% endif %}
     </footer>
@@ -124,7 +123,7 @@
 
 <div class="grid grid-7-5" style="margin-bottom: 1rem;">
   <section class="panel">
-    <div class="panel-head"><h2><span class="idx">Fig. 01</span>Air temperature · 72 h</h2>{% if weather_feed.stale %}<span class="aside feed-paused" title="Newest reading {{ weather_feed.last|date:'d M Y, H:i' }}">Feed paused · last reading {{ weather_feed.last|ago }}</span>{% else %}<span class="aside">°C</span>{% endif %}</div>
+    <div class="panel-head"><h2><span class="idx">Fig. 01</span>Air temperature · 72 h</h2>{% if weather_feed.paused %}<span class="aside feed-paused" title="Newest reading {{ weather_feed.last|date:'d M Y, H:i' }}">Feed paused · last reading {{ weather_feed.ago }}</span>{% else %}<span class="aside">°C</span>{% endif %}</div>
     <div class="chart-box"><canvas id="chart-temp"></canvas></div>
   </section>
   <section class="panel">
@@ -134,11 +133,11 @@
 </div>
 <div class="grid grid-2" style="margin-bottom: 1rem;">
   <section class="panel">
-    <div class="panel-head"><h2><span class="idx">Fig. 03</span>Wind speed · 72 h</h2>{% if weather_feed.stale %}<span class="aside feed-paused" title="Newest reading {{ weather_feed.last|date:'d M Y, H:i' }}">Feed paused · last reading {{ weather_feed.last|ago }}</span>{% else %}<span class="aside">dashed = alert limit</span>{% endif %}</div>
+    <div class="panel-head"><h2><span class="idx">Fig. 03</span>Wind speed · 72 h</h2>{% if weather_feed.paused %}<span class="aside feed-paused" title="Newest reading {{ weather_feed.last|date:'d M Y, H:i' }}">Feed paused · last reading {{ weather_feed.ago }}</span>{% else %}<span class="aside">dashed = alert limit</span>{% endif %}</div>
     <div class="chart-box"><canvas id="chart-wind"></canvas></div>
   </section>
   <section class="panel">
-    <div class="panel-head"><h2><span class="idx">Fig. 04</span>Fuel reserve · 72 h</h2>{% if power_feed.stale %}<span class="aside feed-paused" title="Newest reading {{ power_feed.last|date:'d M Y, H:i' }}">Feed paused · last reading {{ power_feed.last|ago }}</span>{% else %}<span class="aside">dashed = alert limit</span>{% endif %}</div>
+    <div class="panel-head"><h2><span class="idx">Fig. 04</span>Fuel reserve · 72 h</h2>{% if power_feed.paused %}<span class="aside feed-paused" title="Newest reading {{ power_feed.last|date:'d M Y, H:i' }}">Feed paused · last reading {{ power_feed.ago }}</span>{% else %}<span class="aside">dashed = alert limit</span>{% endif %}</div>
     <div class="chart-box"><canvas id="chart-fuel"></canvas></div>
   </section>
 </div>
@@ -151,10 +150,10 @@
         <li>
           <span class="when mono">{{ i.reported_at|date:"d M" }}<br>{{ i.reported_at|date:"H:i" }}</span>
           <div class="what">
-            <span class="sev sev-{{ i.severity|badge_colour:'severity' }}" title="{{ i.get_severity_display }}"></span><a href="{{ i.get_absolute_url }}">{{ i.title }}</a>
+            <span class="sev sev-{{ i.severity_colour }}" title="{{ i.get_severity_display }}"></span><a href="{{ i.get_absolute_url }}">{{ i.title }}</a>
             <span class="meta mono">{{ i.station.code }} · {{ i.get_category_display }}{% if i.auto_generated %} · auto{% endif %}</span>
           </div>
-          <span class="tag tag-{{ i.status|badge_colour }}">{{ i.get_status_display }}</span>
+          <span class="tag tag-{{ i.status_colour }}">{{ i.get_status_display }}</span>
         </li>
       {% empty %}
         <li class="quiet mono">No open incidents. All quiet on the ice.</li>

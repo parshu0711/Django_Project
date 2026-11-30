@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ item }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <nav class="crumb mono" aria-label="Breadcrumb"><a href="{% url 'core:dashboard' %}">Deck</a><span class="sep">/</span><a href="{% url 'inventory:item_list' %}">Stock items</a><span class="sep">/</span><span>Record {{ item.pk|stringformat:"04d" }}</span></nav>
+    <h1 class="page-title" data-fx="split">{{ item }}</h1>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost btn-sm" href="{% url 'inventory:item_list' %}"><i class="ph-light ph-arrow-left"></i>Back</a>
+    {% if can_edit %}<a class="btn btn-ink btn-sm" href="{% url 'inventory:item_edit' item.pk %}"><i class="ph-light ph-pencil-simple"></i>Edit</a>{% endif %}
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head"><h2><span class="idx">01</span>Datasheet</h2><span class="aside">stock item</span></div>
+  <div class="sheet">
+    {% include "core/_row.html" with label="Station" value=item.station.name %}
+    {% include "core/_row.html" with label="Name" value=item.name %}
+    {% include "core/_row.html" with label="Category" value=item.get_category_display %}
+    {% include "core/_row.html" with label="In stock" value=item.quantity|floatformat:"-2" %}
+    {% include "core/_row.html" with label="Unit" value=item.unit %}
+    {% include "core/_row.html" with label="Minimum stock level" value=item.min_threshold|floatformat:"-2" %}
+    <div class="sheet-row"><span class="k">Stock</span><span class="lead" aria-hidden="true"></span><span class="v"><span class="tag tag-{{ item.stock_colour }}">{{ item.stock_status }}</span></span></div>
+    {% include "core/_row.html" with label="Storage location" value=item.storage_location %}
+    {% include "core/_row.html" with label="Updated" value=item.updated_at|date:"d M Y, H:i" %}
+  </div>
+</section>
+{% endblock %}

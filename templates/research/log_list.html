@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include "core/_list_head.html" with subtitle="Daily records of field work, samples and datasets" %}
+
+<form method="get" class="filters" role="search">
+  <label class="filter-search"><span class="sr-only">Search</span>
+    <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" name="q" value="{{ request.GET.q }}" class="field" placeholder="Search field logs">
+  </label>
+  {% include "core/_station_filter.html" %}
+  <button class="btn btn-ink btn-sm" type="submit">Apply</button>
+  {% if request.GET %}<a class="clear text-link" href="{{ request.path }}">Clear</a>{% endif %}
+</form>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Log</th><th>Date</th><th>Station</th><th>Location</th><th>Activity</th><th>Author</th>{% if can_edit %}<th><span class="sr-only">Edit</span></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for log in page %}
+          <tr>
+            <td><a href="{% url 'research:log_detail' log.pk %}" class="row-link">{{ log }}</a></td>
+            <td>{{ log.log_date|date:"d M Y" }}</td>
+            <td>{{ log.station.name }}</td>
+            <td>{{ log.location|default:"—" }}</td>
+            <td>{{ log.activity|truncatechars:70 }}</td>
+            <td>{% if log.author %}{{ log.author.get_full_name|default:log.author.username }}{% else %}—{% endif %}</td>
+            {% if can_edit %}<td class="act"><a class="btn btn-ghost btn-sm btn-icon" href="{% url 'research:log_edit' log.pk %}" title="Edit" aria-label="Edit"><i class="ph-light ph-pencil-simple"></i></a></td>{% endif %}
+          </tr>
+        {% empty %}
+          {% include "core/_empty_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" %}
+</section>
+{% endblock %}

@@ -5,7 +5,7 @@ Simulate the automatic weather station / power-plant feed for demos.
     python manage.py simulate_telemetry --interval 30   # keep generating every 30 s (Ctrl+C to stop)
     python manage.py simulate_telemetry --storm BHA     # force a blizzard reading at Bharati
 
-Readings are saved with normal save(), so the automatic alert rules run.
+After each reading is saved, the automatic alert rules are checked, exactly as for sensor uploads.
 """
 import random
 import time
@@ -14,6 +14,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from stations.models import Station
+from telemetry.alerts import check_power, check_weather
 from telemetry.models import PowerReading, WeatherReading
 
 
@@ -51,15 +52,17 @@ class Command(BaseCommand):
                 humidity_pct=round(random.uniform(35, 80), 1),
                 visibility_km=round(max(0.1, 20 - wind / 6), 1),
             )
+            check_weather(reading)
             fuel = (p.fuel_level_pct if p else 60) - random.uniform(0.02, 0.08)
             solar = max(0.0, random.gauss(12, 5))
             load = random.gauss(84, 4)
             wind_kw = min(10.0, wind * 0.22) if wind < 90 else 0.0
-            PowerReading.objects.create(
+            power = PowerReading.objects.create(
                 station=st, recorded_at=now, generator_kw=round(max(25.0, load - solar - wind_kw), 1),
                 solar_kw=round(solar, 1), wind_kw=round(wind_kw, 1), load_kw=round(load, 1),
                 fuel_level_pct=round(fuel, 1), battery_pct=round(random.uniform(60, 95), 1),
             )
+            check_power(power)
             self.stdout.write(
                 f"{timezone.localtime(now):%H:%M:%S} {st.code}: {reading.temperature_c:+.1f} °C, "
                 f"wind {reading.wind_speed_kmh:.0f} km/h, fuel {fuel:.1f}%"

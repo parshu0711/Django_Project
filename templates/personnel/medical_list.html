@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include "core/_list_head.html" with subtitle="Routine health monitoring of expedition members" %}
+
+<form method="get" class="filters" role="search">
+  <label class="filter-search"><span class="sr-only">Search</span>
+    <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" name="q" value="{{ request.GET.q }}" class="field" placeholder="Search medical checks">
+  </label>
+  {% include "core/_station_filter.html" %}
+  <label><span class="sr-only">Fit for duty</span>
+    <select name="fit" class="field-select" onchange="this.form.submit()">
+      <option value="">Fit for duty: all</option>
+      <option value="yes" {% if request.GET.fit == "yes" %}selected{% endif %}>Yes</option>
+      <option value="no" {% if request.GET.fit == "no" %}selected{% endif %}>No</option>
+    </select>
+  </label>
+  <button class="btn btn-ink btn-sm" type="submit">Apply</button>
+  {% if request.GET %}<a class="clear text-link" href="{{ request.path }}">Clear</a>{% endif %}
+</form>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Member</th><th>Station</th><th>Date</th><th>BP</th><th>Pulse</th><th>SpO2 %</th><th>Temp °C</th><th>Fit for duty</th><th>Examiner</th><th><span class="sr-only">Edit</span></th></tr>
+      </thead>
+      <tbody>
+        {% for c in page %}
+          <tr>
+            <td><a href="{% url 'personnel:medical_detail' c.pk %}" class="row-link">{{ c.member }}</a></td>
+            <td>{{ c.member.station.name }}</td>
+            <td>{{ c.checked_on|date:"d M Y" }}</td>
+            <td>{{ c.blood_pressure|default:"—" }}</td>
+            <td>{{ c.pulse|default:"—" }}</td>
+            <td>{{ c.spo2|default:"—" }}</td>
+            <td>{{ c.temperature_c|default:"—" }}</td>
+            <td><span class="bool {{ c.fit_for_duty|yesno:'yes,no' }}">{{ c.fit_for_duty|yesno:"Yes,No" }}</span></td>
+            <td>{% if c.examiner %}{{ c.examiner.get_full_name|default:c.examiner.username }}{% else %}—{% endif %}</td>
+            <td class="act"><a class="btn btn-ghost btn-sm btn-icon" href="{% url 'personnel:medical_edit' c.pk %}" title="Edit" aria-label="Edit"><i class="ph-light ph-pencil-simple"></i></a></td>
+          </tr>
+        {% empty %}
+          {% include "core/_empty_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" %}
+</section>
+{% endblock %}

@@ -1,17 +1,13 @@
-from django.urls import include, path
-from rest_framework.routers import DefaultRouter
+from django.urls import path
 
-from core import api
-
-router = DefaultRouter()
-router.register("stations", api.StationViewSet)
-router.register("weather", api.WeatherReadingViewSet)
-router.register("power", api.PowerReadingViewSet)
-router.register("incidents", api.IncidentViewSet)
-router.register("inventory", api.ItemViewSet)
+from core import api_views
 
 urlpatterns = [
-    path("live/", api.live_status, name="api-live"),
-    path("auth/token/", api.ObtainTokenView.as_view(), name="api-token"),
-    path("", include(router.urls)),
+    path("live/", api_views.live, name="api-live"),
+    path("stations/", api_views.stations, name="api-stations"),
+    path("weather/", api_views.weather, name="api-weather"),
+    path("power/", api_views.power, name="api-power"),
+    path("incidents/", api_views.incidents, name="api-incidents"),
+    path("incidents/<int:pk>/", api_views.incident, name="api-incident"),
+    path("inventory/", api_views.inventory, name="api-inventory"),
 ]

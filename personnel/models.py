@@ -1,4 +1,4 @@
-from django.conf import settings
+from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -48,9 +48,7 @@ class Member(models.Model):
     full_name = models.CharField(max_length=120)
     station = models.ForeignKey("stations.Station", on_delete=models.PROTECT, related_name="members")
     expedition = models.ForeignKey(Expedition, on_delete=models.SET_NULL, null=True, blank=True, related_name="members")
-    user = models.OneToOneField(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="member_profile"
-    )
+    user = models.OneToOneField(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="member")
     designation = models.CharField(max_length=100)
     organisation = models.CharField(max_length=100, blank=True, help_text="e.g. NCPOR, IMD, GSI, Indian Army")
     team = models.CharField(max_length=10, choices=Team.choices, default=Team.WINTER)
@@ -70,13 +68,15 @@ class Member(models.Model):
     def get_absolute_url(self):
         return reverse("personnel:member_detail", args=[self.pk])
 
+    @property
+    def status_colour(self):
+        return {"ON_STATION": "success", "ON_FIELD": "info", "IN_TRANSIT": "warning"}.get(self.status, "secondary")
+
 
 class MedicalCheck(models.Model):
     member = models.ForeignKey(Member, on_delete=models.CASCADE, related_name="medical_checks")
     checked_on = models.DateField(default=timezone.localdate)
-    examiner = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="medical_checks"
-    )
+    examiner = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="medical_checks")
     bp_systolic = models.PositiveSmallIntegerField("BP systolic", null=True, blank=True)
     bp_diastolic = models.PositiveSmallIntegerField("BP diastolic", null=True, blank=True)
     pulse = models.PositiveSmallIntegerField("pulse (bpm)", null=True, blank=True)

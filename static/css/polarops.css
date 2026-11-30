@@ -615,3 +615,27 @@ textarea.field { min-height: 96px; resize: vertical; line-height: 1.55; }
   .fx-shiny, .live::before { animation: none; }
   .btn, .po-btn, .btn::before, .po-btn::before, .btn i, .po-btn i, .seg-fill, .windrose .needle { transition: none; }
 }
+
+/* Django form fields rendered with {{ field }} carry no CSS classes, so form areas style the
+   plain elements the same way as .field / .field-select / .field-check above. */
+:is(.form-grid, .access-form) :is(input:not([type=checkbox]):not([type=hidden]):not([type=radio]), select, textarea) {
+  width: 100%; min-height: 44px; padding: .65rem .8rem; border: 1px solid var(--hair-strong); border-radius: 0;
+  background-color: var(--paper-3); color: var(--ink); transition: border-color .2s, box-shadow .2s, background-color .2s;
+  font-size: .95rem;
+}
+:is(.form-grid, .access-form) :is(input, select, textarea):hover { border-color: var(--ink-60); }
+:is(.form-grid, .access-form) :is(input, select, textarea):focus { outline: none; border-color: var(--glacier); box-shadow: 0 0 0 3px var(--glacier-wash); background-color: #fff; }
+:is(.form-grid, .access-form) textarea { min-height: 96px; resize: vertical; line-height: 1.55; }
+:is(.form-grid, .access-form) select {
+  appearance: none; padding-right: 2.2rem; cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%; background-size: 5px 5px; background-repeat: no-repeat;
+}
+:is(.form-grid, .access-form) input[type=checkbox] {
+  appearance: none; width: 38px; height: 20px; border: 1px solid var(--ink); background: var(--paper-3); position: relative; cursor: pointer;
+  margin: 0; flex-shrink: 0; transition: background .2s;
+}
+:is(.form-grid, .access-form) input[type=checkbox]::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; background: var(--ink-40); transition: transform .25s var(--ease-out), background .2s; }
+:is(.form-grid, .access-form) input[type=checkbox]:checked { background: var(--glacier-wash); }
+:is(.form-grid, .access-form) input[type=checkbox]:checked::after { transform: translateX(18px); background: var(--glacier); }
+.has-error :is(input, select, textarea) { border-color: var(--signal); }

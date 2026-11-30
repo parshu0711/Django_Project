@@ -7,33 +7,33 @@
     <p class="page-sub">People who asked for access through the sign-up page. Check the role and station, then approve or reject.</p>
   </div>
   <div class="page-actions">
-    <a class="btn btn-ghost btn-sm" href="{% url 'admin:accounts_user_changelist' %}?pending_approval__exact=1"><i class="ph-light ph-shield-check"></i>Open in admin</a>
+    <a class="btn btn-ghost btn-sm" href="{% url 'admin:auth_user_changelist' %}?profile__pending_approval__exact=1"><i class="ph-light ph-shield-check"></i>Open in admin</a>
   </div>
 </header>
 
 <section class="panel">
-  {% if pending %}
+  {% if rows %}
   <div class="table-wrap">
     <table class="table">
       <thead><tr><th scope="col">Person</th><th scope="col">Requested</th><th scope="col">Since</th><th scope="col">Approve as</th><th scope="col"><span class="sr-only">Reject</span></th></tr></thead>
       <tbody>
-        {% for u in pending %}
+        {% for row in rows %}{% with u=row.user %}
         <tr>
           <td>
             <strong>{{ u.get_full_name|default:u.username }}</strong>
-            <span class="mono muted" style="display:block; margin-top:.25rem;">{{ u.username }} · {{ u.email }}{% if u.phone %} · {{ u.phone }}{% endif %}</span>
+            <span class="mono muted" style="display:block; margin-top:.25rem;">{{ u.username }} · {{ u.email }}{% if u.profile.phone %} · {{ u.profile.phone }}{% endif %}</span>
           </td>
-          <td><span class="tag tag-info">{{ u.get_role_display }}</span><span class="mono muted" style="display:block; margin-top:.35rem;">{{ u.station|default:"No station" }}</span></td>
+          <td><span class="tag tag-info">{{ row.requested_role|default:"No role" }}</span><span class="mono muted" style="display:block; margin-top:.35rem;">{{ u.profile.station|default:"No station" }}</span></td>
           <td class="num">{{ u.date_joined|date:"d M Y, H:i" }}</td>
           <td>
             <form method="post" action="{% url 'accounts:approve' u.pk %}" class="approve-form">{% csrf_token %}
               <label class="sr-only" for="role-{{ u.pk }}">Role</label>
               <select class="field-select" id="role-{{ u.pk }}" name="role">
-                {% for value, label in role_choices %}<option value="{{ value }}" {% if value == u.role %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                {% for role in role_choices %}<option value="{{ role }}" {% if role == row.requested_role %}selected{% endif %}>{{ role }}</option>{% endfor %}
               </select>
               <label class="sr-only" for="station-{{ u.pk }}">Station</label>
               <select class="field-select" id="station-{{ u.pk }}" name="station">
-                {% for s in stations %}<option value="{{ s.pk }}" {% if s.pk == u.station_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+                {% for s in stations %}<option value="{{ s.pk }}" {% if s.pk == u.profile.station_id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
               </select>
               <button class="btn btn-ink btn-sm" type="submit"><i class="ph-light ph-check"></i>Approve</button>
             </form>
@@ -44,7 +44,7 @@
             </form>
           </td>
         </tr>
-        {% endfor %}
+        {% endwith %}{% endfor %}
       </tbody>
     </table>
   </div>
@@ -55,6 +55,6 @@
     <span class="mono">New sign-ups appear here for approval</span>
   </div>
   {% endif %}
-  <div class="panel-foot"><span class="mono muted"><span class="num">{{ pending|length }}</span> waiting</span></div>
+  <div class="panel-foot"><span class="mono muted"><span class="num">{{ rows|length }}</span> waiting</span></div>
 </section>
 {% endblock %}

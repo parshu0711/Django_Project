@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include "core/_list_head.html" with subtitle="Emergencies, failures and automatic sensor alerts" %}
+
+<form method="get" class="filters" role="search">
+  <label class="filter-search"><span class="sr-only">Search</span>
+    <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" name="q" value="{{ request.GET.q }}" class="field" placeholder="Search incidents">
+  </label>
+  {% include "core/_station_filter.html" %}
+  {% include "core/_choice_filter.html" with name="severity" label="Severity" choices=severities current=request.GET.severity %}
+  {% include "core/_choice_filter.html" with name="status" label="Status" choices=statuses current=request.GET.status %}
+  {% include "core/_choice_filter.html" with name="category" label="Category" choices=categories current=request.GET.category %}
+  {% if request.GET.open %}<input type="hidden" name="open" value="1">{% endif %}
+  <button class="btn btn-ink btn-sm" type="submit">Apply</button>
+  {% if request.GET %}<a class="clear text-link" href="{{ request.path }}">Clear</a>{% endif %}
+</form>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Incident</th><th>Station</th><th>Category</th><th>Severity</th><th>Status</th><th>Reported</th><th>Auto</th><th>Reported by</th>{% if can_edit %}<th><span class="sr-only">Edit</span></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for i in page %}
+          <tr>
+            <td><a href="{% url 'operations:incident_detail' i.pk %}" class="row-link">{{ i.title }}</a></td>
+            <td>{{ i.station.name }}</td>
+            <td>{{ i.get_category_display }}</td>
+            <td><span class="tag tag-{{ i.severity_colour }}">{{ i.get_severity_display }}</span></td>
+            <td><span class="tag tag-{{ i.status_colour }}">{{ i.get_status_display }}</span></td>
+            <td>{{ i.reported_at|date:"d M Y, H:i" }}</td>
+            <td><span class="bool {{ i.auto_generated|yesno:'yes,no' }}">{{ i.auto_generated|yesno:"Yes,No" }}</span></td>
+            <td>{% if i.reported_by %}{{ i.reported_by.get_full_name|default:i.reported_by.username }}{% else %}—{% endif %}</td>
+            {% if can_edit %}<td class="act"><a class="btn btn-ghost btn-sm btn-icon" href="{% url 'operations:incident_edit' i.pk %}" title="Edit" aria-label="Edit"><i class="ph-light ph-pencil-simple"></i></a></td>{% endif %}
+          </tr>
+        {% empty %}
+          {% include "core/_empty_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" %}
+</section>
+{% endblock %}

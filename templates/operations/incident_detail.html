@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ incident }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <nav class="crumb mono" aria-label="Breadcrumb"><a href="{% url 'core:dashboard' %}">Deck</a><span class="sep">/</span><a href="{% url 'operations:incident_list' %}">Incidents &amp; alerts</a><span class="sep">/</span><span>Record {{ incident.pk|stringformat:"04d" }}</span></nav>
+    <h1 class="page-title" data-fx="split">{{ incident }}</h1>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost btn-sm" href="{% url 'operations:incident_list' %}"><i class="ph-light ph-arrow-left"></i>Back</a>
+    {% if can_edit %}<a class="btn btn-ink btn-sm" href="{% url 'operations:incident_edit' incident.pk %}"><i class="ph-light ph-pencil-simple"></i>Edit</a>{% endif %}
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head"><h2><span class="idx">01</span>Datasheet</h2><span class="aside">incident / alert</span></div>
+  <div class="sheet">
+    {% include "core/_row.html" with label="Station" value=incident.station.name %}
+    {% include "core/_row.html" with label="Title" value=incident.title %}
+    {% include "core/_row.html" with label="Category" value=incident.get_category_display %}
+    <div class="sheet-row"><span class="k">Severity</span><span class="lead" aria-hidden="true"></span><span class="v"><span class="tag tag-{{ incident.severity_colour }}">{{ incident.get_severity_display }}</span></span></div>
+    <div class="sheet-row"><span class="k">Status</span><span class="lead" aria-hidden="true"></span><span class="v"><span class="tag tag-{{ incident.status_colour }}">{{ incident.get_status_display }}</span></span></div>
+    {% include "core/_row.html" with label="Reported at" value=incident.reported_at|date:"d M Y, H:i" %}
+    {% include "core/_row.html" with label="Reported by" value=incident.reported_by.get_full_name %}
+    {% include "core/_row.html" with label="Resolved at" value=incident.resolved_at|date:"d M Y, H:i" %}
+    {% include "core/_row.html" with label="Raised automatically" value=incident.auto_generated|yesno:"Yes (sensor alert),No" %}
+    {% include "core/_row.html" with label="Description" value=incident.description wide=True %}
+    {% include "core/_row.html" with label="Action taken" value=incident.action_taken wide=True %}
+  </div>
+</section>
+{% endblock %}

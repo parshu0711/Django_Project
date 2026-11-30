@@ -1,7 +1,14 @@
-from django.conf import settings
+import secrets
+
+from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
+
+
+def new_api_key():
+    """A random secret that a station's sensor gateway sends with every upload."""
+    return secrets.token_hex(20)
 
 
 class Station(models.Model):
@@ -21,6 +28,10 @@ class Station(models.Model):
     capacity_summer = models.PositiveSmallIntegerField("summer capacity", default=0)
     communications = models.CharField(max_length=150, blank=True, help_text="e.g. VSAT, INMARSAT, HF radio")
     description = models.TextField(blank=True)
+    api_key = models.CharField(
+        "sensor API key", max_length=40, unique=True, default=new_api_key,
+        help_text="Sent by the station's sensor gateway in the X-API-Key header.",
+    )
 
     class Meta:
         ordering = ["name"]
@@ -42,6 +53,29 @@ class Station(models.Model):
     @property
     def latest_power(self):
         return self.power_readings.order_by("-recorded_at").first()
+
+    @property
+    def status_colour(self):
+        return {"ACTIVE": "success", "SEASONAL": "warning"}.get(self.status, "secondary")
+
+    @property
+    def lat_dms(self):
+        return to_dms(self.latitude, "S", "N")
+
+    @property
+    def lng_dms(self):
+        return to_dms(self.longitude, "W", "E")
+
+
+def to_dms(value, negative, positive):
+    """-70.7667 -> 70°46′S (degrees and minutes, as on maps)."""
+    number = abs(float(value))
+    degrees = int(number)
+    minutes = round((number - degrees) * 60)
+    if minutes == 60:
+        degrees, minutes = degrees + 1, 0
+    hemisphere = negative if float(value) < 0 else positive
+    return f"{degrees}°{minutes:02d}′{hemisphere}"
 
 
 class SitRep(models.Model):
@@ -65,9 +99,7 @@ class SitRep(models.Model):
     activities = models.TextField("activities carried out")
     issues = models.TextField("issues / concerns", blank=True)
     requests_to_hq = models.TextField("requests to HQ", blank=True)
-    author = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="sitreps"
-    )
+    author = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="sitreps")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -79,3 +111,7 @@ class SitRep(models.Model):
 
     def get_absolute_url(self):
         return reverse("stations:sitrep_detail", args=[self.pk])
+
+    @property
+    def status_colour(self):
+        return {"GREEN": "success", "AMBER": "warning", "RED": "danger"}[self.overall_status]

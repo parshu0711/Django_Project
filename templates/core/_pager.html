@@ -1,0 +1,11 @@
+{# Record count and previous / next links under a list. Needs: page (a Paginator page). #}
+<div class="panel-foot">
+  <span class="mono muted"><span class="num">{{ page.paginator.count }}</span> record{{ page.paginator.count|pluralize }}</span>
+  {% if page.paginator.num_pages > 1 %}
+    <nav class="pager" aria-label="Pages">
+      {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}" aria-label="Previous page"><i class="ph-light ph-arrow-left"></i></a>{% endif %}
+      <span>Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}" aria-label="Next page"><i class="ph-light ph-arrow-right"></i></a>{% endif %}
+    </nav>
+  {% endif %}
+</div>

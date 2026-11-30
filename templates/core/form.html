@@ -5,7 +5,7 @@
     <nav class="crumb mono" aria-label="Breadcrumb">
       <a href="{% url 'core:dashboard' %}">Deck</a><span class="sep">/</span>
       {% if list_url %}<a href="{{ list_url }}">{{ verbose_name|capfirst }}</a><span class="sep">/</span>{% endif %}
-      <span>{% if object.pk %}Edit{% else %}New entry{% endif %}</span>
+      <span>{% if editing %}Edit{% else %}New entry{% endif %}</span>
     </nav>
     <h1 class="page-title" data-fx="split">{{ title }}</h1>
   </div>

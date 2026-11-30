@@ -1,0 +1,8 @@
+{# Shown inside a table when a list has no rows. #}
+<tr><td colspan="20">
+  <div class="empty">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><ellipse cx="32" cy="40" rx="26" ry="9"/><ellipse cx="32" cy="40" rx="17" ry="6"/><ellipse cx="32" cy="40" rx="8" ry="3"/><path d="M32 40V12M28 16h8"/><rect x="29" y="9" width="6" height="6" fill="currentColor"/></svg>
+    <strong>No records found</strong>
+    <span class="mono">{% if request.GET %}Try clearing the filters{% else %}Nothing has been logged here yet{% endif %}</span>
+  </div>
+</td></tr>

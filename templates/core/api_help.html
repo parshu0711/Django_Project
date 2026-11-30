@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Sensor API{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <nav class="crumb mono" aria-label="Breadcrumb"><a href="{% url 'core:dashboard' %}">Deck</a><span class="sep">/</span><span>Sensor API</span></nav>
+    <h1 class="page-title" data-fx="split">Sensor API</h1>
+    <p class="page-sub">Plain JSON over HTTP. Station gateways upload readings with their station's API key; signed-in users can read their own station's data.</p>
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head"><h2><span class="idx">01</span>Uploading readings</h2><span class="aside">station gateways</span></div>
+  <div class="panel-body">
+    <p>Send a <code>POST</code> to <code>/api/weather/</code> or <code>/api/power/</code> with the header <code>X-API-Key: &lt;your station's key&gt;</code> and a JSON body: one reading, or a list of readings.</p>
+    <pre class="mono" style="white-space: pre-wrap; margin: 1rem 0;">curl -X POST http://localhost:8000/api/weather/ \
+  -H "X-API-Key: YOUR-STATION-KEY" -H "Content-Type: application/json" \
+  -d '{"recorded_at": "2026-11-30T10:00:00Z", "temperature_c": -12.4,
+       "wind_speed_kmh": 38, "pressure_hpa": 984}'</pre>
+    <p>A reading that is already stored for the same station and time is skipped, so a gateway can resend its whole buffer after the satellite link drops. Readings run through the same alert rules as manual entries.</p>
+    {% if is_admin %}
+      <p style="margin-top: 1rem;"><strong>Station keys</strong> (administrators only):</p>
+      <ul class="mono">{% for s in stations %}<li>{{ s.code }} · {{ s.api_key }}</li>{% endfor %}</ul>
+    {% else %}
+      <p class="muted" style="margin-top: 1rem;">Station keys are shown to administrators here and in the admin panel.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="panel" style="margin-top: 1rem;">
+  <div class="panel-head"><h2><span class="idx">02</span>Reading data</h2><span class="aside">signed-in users</span></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Address</th><th>What it returns</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">GET /api/live/</td><td>Latest weather and power per station (the dashboard refreshes from this every minute)</td></tr>
+        <tr><td class="mono">GET /api/stations/</td><td>Your stations</td></tr>
+        <tr><td class="mono">GET /api/weather/ · /api/power/</td><td>Readings, newest first; <code>?station=MAI</code>, <code>?since=2026-11-19T00:00:00Z</code>, <code>?page=2</code></td></tr>
+        <tr><td class="mono">GET /api/incidents/</td><td>Incidents; <code>?open=1</code> for unresolved only. <code>POST</code> reports one, <code>PATCH /api/incidents/&lt;id&gt;/</code> updates one</td></tr>
+        <tr><td class="mono">GET /api/inventory/</td><td>Stock items; <code>?low=1</code> for items at or below minimum</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

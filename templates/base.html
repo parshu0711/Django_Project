@@ -1,4 +1,4 @@
-{% load static polar_tags %}<!doctype html>
+{% load static %}<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/light/style.css">
-  <link rel="stylesheet" href="{% static 'css/polarops.css' %}?v=15">
+  <link rel="stylesheet" href="{% static 'css/polarops.css' %}?v=17">
   {% block extra_head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -24,11 +24,11 @@
 
     <nav class="appnav" aria-label="Main navigation">
       <div class="nav-item">
-        <a class="nav-link {% active 'core:dashboard' %}" href="{% url 'core:dashboard' %}"><span class="idx">00</span><span>Dashboard</span></a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'core:dashboard' %}"><span class="idx">00</span><span>Dashboard</span></a>
       </div>
 
       <div class="nav-item" data-dropdown>
-        <button class="nav-btn {% active 'stations:' 'operations:incident' %}" type="button" aria-expanded="false" aria-haspopup="true"><span class="idx">01</span><span>Stations</span><i class="caret" aria-hidden="true"></i></button>
+        <button class="nav-btn {% if request.resolver_match.app_name == 'stations' or 'incident' in request.resolver_match.url_name %}active{% endif %}" type="button" aria-expanded="false" aria-haspopup="true"><span class="idx">01</span><span>Stations</span><i class="caret" aria-hidden="true"></i></button>
         <div class="menu-panel">
           <div class="menu-head"><span>01 / Stations</span><span>Network</span></div>
           <a class="menu-item" href="{% url 'stations:station_list' %}"><i class="ph-light ph-map-pin"></i><span><strong>Research stations</strong><small>Maitri, Bharati, Dakshin Gangotri</small></span></a>
@@ -38,7 +38,7 @@
       </div>
 
       <div class="nav-item" data-dropdown>
-        <button class="nav-btn {% active 'telemetry:' %}" type="button" aria-expanded="false" aria-haspopup="true"><span class="idx">02</span><span>Telemetry</span><i class="caret" aria-hidden="true"></i></button>
+        <button class="nav-btn {% if request.resolver_match.app_name == 'telemetry' %}active{% endif %}" type="button" aria-expanded="false" aria-haspopup="true"><span class="idx">02</span><span>Telemetry</span><i class="caret" aria-hidden="true"></i></button>
         <div class="menu-panel">
           <div class="menu-head"><span>02 / Telemetry</span><span>Sensor feed</span></div>
           <a class="menu-item" href="{% url 'telemetry:weather_list' %}"><i class="ph-light ph-cloud-snow"></i><span><strong>Weather</strong><small>Temperature, wind, pressure, visibility</small></span></a>
@@ -47,53 +47,53 @@
       </div>
 
       <div class="nav-item" data-dropdown>
-        <button class="nav-btn {% active 'personnel:' %}" type="button" aria-expanded="false" aria-haspopup="true"><span class="idx">03</span><span>People</span><i class="caret" aria-hidden="true"></i></button>
+        <button class="nav-btn {% if request.resolver_match.app_name == 'personnel' %}active{% endif %}" type="button" aria-expanded="false" aria-haspopup="true"><span class="idx">03</span><span>People</span><i class="caret" aria-hidden="true"></i></button>
         <div class="menu-panel">
           <div class="menu-head"><span>03 / People</span><span>Crew</span></div>
           <a class="menu-item" href="{% url 'personnel:member_list' %}"><i class="ph-light ph-users-three"></i><span><strong>Members</strong><small>On station, in the field or in transit</small></span></a>
           <a class="menu-item" href="{% url 'personnel:expedition_list' %}"><i class="ph-light ph-flag"></i><span><strong>Expeditions</strong><small>ISEA batches and teams</small></span></a>
-          {% if user.can_view_medical %}<a class="menu-item" href="{% url 'personnel:medical_list' %}"><i class="ph-light ph-heartbeat"></i><span><strong>Medical checks</strong><small>Vitals and fitness for duty</small></span></a>{% endif %}
+          {% if at_least_leader %}<a class="menu-item" href="{% url 'personnel:medical_list' %}"><i class="ph-light ph-heartbeat"></i><span><strong>Medical checks</strong><small>Vitals and fitness for duty</small></span></a>{% endif %}
         </div>
       </div>
 
       <div class="nav-item">
-        <a class="nav-link {% active 'inventory:' %}" href="{% url 'inventory:item_list' %}" title="Stock items: fuel, food, medical and spares"><span class="idx">04</span><span>Stores</span></a>
+        <a class="nav-link {% if request.resolver_match.app_name == 'inventory' %}active{% endif %}" href="{% url 'inventory:item_list' %}" title="Stock items: fuel, food, medical and spares"><span class="idx">04</span><span>Stores</span></a>
       </div>
 
       <div class="nav-item">
-        <a class="nav-link {% active 'operations:equipment' %}" href="{% url 'operations:equipment_list' %}" title="Equipment register and service schedule"><span class="idx">05</span><span>Equipment</span></a>
+        <a class="nav-link {% if 'equipment' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'operations:equipment_list' %}" title="Equipment register and service schedule"><span class="idx">05</span><span>Equipment</span></a>
       </div>
 
       <div class="nav-item">
-        <a class="nav-link {% active 'research:' %}" href="{% url 'research:log_list' %}" title="Daily field activity and samples"><span class="idx">06</span><span>Field logs</span></a>
+        <a class="nav-link {% if request.resolver_match.app_name == 'research' %}active{% endif %}" href="{% url 'research:log_list' %}" title="Daily field activity and samples"><span class="idx">06</span><span>Field logs</span></a>
       </div>
     </nav>
 
     <div class="bar-end">
-      <span class="scope mono">{% if user.is_hq %}HQ — all stations{% elif user.station %}{{ user.station.name }}{% else %}No station{% endif %}</span>
+      <span class="scope mono">{% if is_admin %}HQ — all stations{% elif my_station %}{{ my_station.name }}{% else %}No station{% endif %}</span>
       <a class="bell" href="{% url 'operations:incident_list' %}?open=1" title="Open incidents" aria-label="Open incidents{% if nav_open_incidents %}: {{ nav_open_incidents }}{% endif %}">
         <i class="ph-light ph-bell"></i>{% if nav_open_incidents %}<span class="count">{{ nav_open_incidents }}</span>{% endif %}
       </a>
       <div class="menu-wrap nav-item" data-dropdown>
         <button class="user-btn" type="button" aria-expanded="false" aria-haspopup="true">
-          <span class="avatar role-{{ user.role|lower }}">{{ user.first_name|first|default:user.username|first|upper }}</span>
-          <span class="name">{{ user }}</span><i class="caret" aria-hidden="true"></i>
+          <span class="avatar {{ my_avatar_class }}">{{ user.first_name|first|default:user.username|first|upper }}</span>
+          <span class="name">{{ user.get_full_name|default:user.username }}</span><i class="caret" aria-hidden="true"></i>
         </button>
         <div class="menu-panel end user-menu">
           <div class="user-head">
-            <span class="avatar lg role-{{ user.role|lower }}">{{ user.first_name|first|default:user.username|first|upper }}</span>
-            <span><strong>{{ user }}</strong><small>{{ user.get_role_display }}</small>
-            <small>{% if user.is_hq %}HQ — all stations{% elif user.station %}{{ user.station.name }} station{% endif %}</small></span>
+            <span class="avatar lg {{ my_avatar_class }}">{{ user.first_name|first|default:user.username|first|upper }}</span>
+            <span><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ my_role|default:"No role yet" }}</small>
+            <small>{% if is_admin %}HQ — all stations{% elif my_station %}{{ my_station.name }} station{% endif %}</small></span>
           </div>
           {% if DEMO_MODE %}
           <div class="menu-section">Switch demo account <span class="demo-tag">Demo</span></div>
           <form method="post" action="{% url 'accounts:switch' %}" class="switch-list">{% csrf_token %}
             {% for acct in demo_accounts %}
               <button type="submit" name="username" value="{{ acct.username }}" class="switch-item{% if acct.pk == user.pk %} current{% endif %}"{% if acct.pk == user.pk %} disabled aria-current="true"{% endif %}>
-                <span class="avatar sm role-{{ acct.role|lower }}">{{ acct.first_name|first|default:acct.username|first|upper }}</span>
+                <span class="avatar sm {{ acct.avatar_class }}">{{ acct.initial }}</span>
                 <span class="switch-text">
-                  <strong>{{ acct.get_role_display }}</strong>
-                  <small>{{ acct }} · {% if acct.is_hq %}All stations{% else %}{{ acct.station.name|default:"No station" }}{% endif %}</small>
+                  <strong>{{ acct.role }}</strong>
+                  <small>{{ acct.name }} · {{ acct.where }}</small>
                 </span>
                 {% if acct.pk == user.pk %}<i class="ph-light ph-check switch-check"></i>{% endif %}
               </button>
@@ -102,10 +102,10 @@
             {% endfor %}
           </form>
           {% endif %}
-          {% if user.is_hq %}<a class="user-link" href="{% url 'accounts:requests' %}"><i class="ph-light ph-user-plus"></i>Account requests{% if nav_pending_signups %}<span class="count">{{ nav_pending_signups }}</span>{% endif %}</a>{% endif %}
+          {% if is_admin %}<a class="user-link" href="{% url 'accounts:requests' %}"><i class="ph-light ph-user-plus"></i>Account requests{% if nav_pending_signups %}<span class="count">{{ nav_pending_signups }}</span>{% endif %}</a>{% endif %}
           <a class="user-link" href="{% url 'accounts:roles' %}"><i class="ph-light ph-identification-badge"></i>Roles &amp; access</a>
           <a class="user-link" href="{% url 'core:landing' %}"><i class="ph-light ph-house"></i>Home page</a>
-          <a class="user-link" href="{% url 'api-root' %}"><i class="ph-light ph-plug"></i>REST API</a>
+          <a class="user-link" href="{% url 'core:api_help' %}"><i class="ph-light ph-plug"></i>Sensor API</a>
           {% if user.is_staff %}<a class="user-link" href="{% url 'admin:index' %}"><i class="ph-light ph-shield-check"></i>Admin panel</a>{% endif %}
           <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}
             <button class="user-link danger" type="submit"><i class="ph-light ph-sign-out"></i>Sign out</button>

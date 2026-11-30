@@ -1,0 +1,9 @@
+{# Station dropdown in a list's filter bar - administrators only (stations is None for everyone else). #}
+{% if stations %}
+  <label><span class="sr-only">Station</span>
+    <select name="station" class="field-select" onchange="this.form.submit()">
+      <option value="">All stations</option>
+      {% for s in stations %}<option value="{{ s.pk }}" {% if request.GET.station == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </label>
+{% endif %}

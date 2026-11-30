@@ -1,23 +1,20 @@
 """
-Demo-mode helpers: one-click switching between the seeded demo accounts.
+The demo accounts created by `python manage.py seed_demo`.
 
-Only active when settings.DEMO_MODE is True (defaults to DEBUG). Never enable it on a real
-deployment: anyone who can reach the site could sign in as the HQ administrator.
+In demo mode (settings.DEMO_MODE, on while DEBUG is on) the sign-in page and the account menu
+let you switch between these accounts with one click, so a presentation can show every role.
+Never turn demo mode on for a real deployment.
 """
-from django.contrib.auth import get_user_model
 
+DEMO_PASSWORD = "Antarctica@2026"
 
-def demo_usernames():
-    from core.management.commands.seed_demo import DEMO_USERS
+DEMO_USERS = [
+    # username, first name, last name, role (Group name), station code
+    ("hq_admin", "Anita", "Rao", "Administrator", None),
+    ("maitri_leader", "Rajesh", "Kumar", "Station Leader", "MAI"),
+    ("bharati_leader", "Sunita", "Nair", "Station Leader", "BHA"),
+    ("maitri_operator", "Priya", "Sharma", "Operator", "MAI"),
+    ("bharati_operator", "Vikram", "Singh", "Operator", "BHA"),
+]
 
-    return [row[0] for row in DEMO_USERS]
-
-
-def demo_accounts():
-    """The seeded demo users that exist, in seed order (HQ admin first)."""
-    names = demo_usernames()
-    found = {
-        u.username: u
-        for u in get_user_model().objects.filter(username__in=names, is_active=True).select_related("station")
-    }
-    return [found[n] for n in names if n in found]
+DEMO_USERNAMES = [row[0] for row in DEMO_USERS]

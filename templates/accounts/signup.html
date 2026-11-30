@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load static polar_tags %}
+{% extends "base.html" %}{% load static %}
 {% block title %}Request access{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/landing.css' %}?v=10">{% endblock %}
 {% block body %}
@@ -36,12 +36,11 @@
         <button class="btn btn-ink" type="submit"><span class="spark" aria-hidden="true"></span>Send request<i class="ph-light ph-arrow-right"></i></button>
       </form>
       <p class="switch-access">Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a></p>
-      <p class="mono faint" style="margin-top: 1.5rem;">HQ administrator and sensor accounts are created by NCPOR HQ, not through this form.</p>
+      <p class="mono faint" style="margin-top: 1.5rem;">Administrator accounts are created by NCPOR HQ, not through this form.</p>
     </div>
   </section>
 </div>
-{% station_points as login_points %}
-{{ login_points|json_script:"map-data" }}
+{{ globe_points|json_script:"map-data" }}
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'js/globe.js' %}?v=3"></script>

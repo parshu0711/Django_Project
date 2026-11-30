@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include "core/_list_head.html" with subtitle="Generator, renewable output, load and fuel reserve" %}
+
+{% if stations %}
+<form method="get" class="filters" role="search">
+  {% include "core/_station_filter.html" %}
+  <button class="btn btn-ink btn-sm" type="submit">Apply</button>
+  {% if request.GET %}<a class="clear text-link" href="{{ request.path }}">Clear</a>{% endif %}
+</form>
+{% endif %}
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Recorded</th><th>Station</th><th>Generator kW</th><th>Solar kW</th><th>Wind kW</th><th>Load kW</th><th>Renewable %</th><th>Fuel %</th><th>Battery %</th></tr>
+      </thead>
+      <tbody>
+        {% for r in page %}
+          <tr>
+            <td>{{ r.recorded_at|date:"d M Y, H:i" }}</td>
+            <td>{{ r.station.name }}</td>
+            <td>{{ r.generator_kw|floatformat:1 }}</td>
+            <td>{{ r.solar_kw|floatformat:1 }}</td>
+            <td>{{ r.wind_kw|floatformat:1 }}</td>
+            <td>{{ r.load_kw|floatformat:1 }}</td>
+            <td>{{ r.renewable_pct|floatformat:1 }}</td>
+            <td>{{ r.fuel_level_pct|floatformat:1 }}</td>
+            <td>{{ r.battery_pct|floatformat:1|default:"—" }}</td>
+          </tr>
+        {% empty %}
+          {% include "core/_empty_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" %}
+</section>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ check }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <nav class="crumb mono" aria-label="Breadcrumb"><a href="{% url 'core:dashboard' %}">Deck</a><span class="sep">/</span><a href="{% url 'personnel:medical_list' %}">Medical checks</a><span class="sep">/</span><span>Record {{ check.pk|stringformat:"04d" }}</span></nav>
+    <h1 class="page-title" data-fx="split">{{ check }}</h1>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost btn-sm" href="{% url 'personnel:medical_list' %}"><i class="ph-light ph-arrow-left"></i>Back</a>
+    <a class="btn btn-ink btn-sm" href="{% url 'personnel:medical_edit' check.pk %}"><i class="ph-light ph-pencil-simple"></i>Edit</a>
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head"><h2><span class="idx">01</span>Datasheet</h2><span class="aside">medical check</span></div>
+  <div class="sheet">
+    <div class="sheet-row"><span class="k">Member</span><span class="lead" aria-hidden="true"></span><span class="v"><a href="{% url 'personnel:member_detail' check.member.pk %}">{{ check.member }}</a></span></div>
+    {% include "core/_row.html" with label="Checked on" value=check.checked_on|date:"d M Y" %}
+    {% include "core/_row.html" with label="Examiner" value=check.examiner.get_full_name %}
+    {% include "core/_row.html" with label="Blood pressure" value=check.blood_pressure %}
+    {% include "core/_row.html" with label="Pulse (bpm)" value=check.pulse %}
+    {% include "core/_row.html" with label="SpO2 (%)" value=check.spo2 %}
+    {% include "core/_row.html" with label="Body temp (°C)" value=check.temperature_c %}
+    {% include "core/_row.html" with label="Weight (kg)" value=check.weight_kg %}
+    {% include "core/_row.html" with label="Fit for duty" value=check.fit_for_duty|yesno:"Yes,No" %}
+    {% include "core/_row.html" with label="Notes" value=check.notes wide=True %}
+  </div>
+</section>
+{% endblock %}

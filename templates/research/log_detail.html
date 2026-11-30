@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{{ log }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <nav class="crumb mono" aria-label="Breadcrumb"><a href="{% url 'core:dashboard' %}">Deck</a><span class="sep">/</span><a href="{% url 'research:log_list' %}">Field logs</a><span class="sep">/</span><span>Record {{ log.pk|stringformat:"04d" }}</span></nav>
+    <h1 class="page-title" data-fx="split">{{ log }}</h1>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost btn-sm" href="{% url 'research:log_list' %}"><i class="ph-light ph-arrow-left"></i>Back</a>
+    {% if can_edit %}<a class="btn btn-ink btn-sm" href="{% url 'research:log_edit' log.pk %}"><i class="ph-light ph-pencil-simple"></i>Edit</a>{% endif %}
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head"><h2><span class="idx">01</span>Datasheet</h2><span class="aside">field log</span></div>
+  <div class="sheet">
+    {% include "core/_row.html" with label="Station" value=log.station.name %}
+    {% include "core/_row.html" with label="Date" value=log.log_date|date:"d M Y" %}
+    {% include "core/_row.html" with label="Location" value=log.location %}
+    {% include "core/_row.html" with label="Author" value=log.author.get_full_name %}
+    {% include "core/_row.html" with label="Activity" value=log.activity wide=True %}
+    {% include "core/_row.html" with label="Samples / data collected" value=log.data_collected wide=True %}
+  </div>
+</section>
+{% endblock %}

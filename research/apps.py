@@ -3,4 +3,4 @@ from django.apps import AppConfig
 
 class ResearchConfig(AppConfig):
     name = "research"
-    verbose_name = "Research projects"
+    verbose_name = "Research field logs"

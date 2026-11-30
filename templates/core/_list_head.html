@@ -1,0 +1,12 @@
+{# Title, CSV button and "Add new" button at the top of a list page. Needs: title, subtitle, add_url (or nothing). #}
+<header class="page-head">
+  <div>
+    <nav class="crumb mono" aria-label="Breadcrumb"><a href="{% url 'core:dashboard' %}">Deck</a><span class="sep">/</span><span>{{ title }}</span></nav>
+    <h1 class="page-title" data-fx="split">{{ title }}</h1>
+    {% if subtitle %}<p class="page-sub">{{ subtitle }}</p>{% endif %}
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost btn-sm" href="{% querystring export='csv' page=None %}"><i class="ph-light ph-download-simple"></i>CSV</a>
+    {% if add_url %}<a class="btn btn-ink btn-sm" href="{{ add_url }}"><span class="spark" aria-hidden="true"></span>Add new<i class="ph-light ph-plus"></i></a>{% endif %}
+  </div>
+</header>

@@ -26,7 +26,6 @@ You don't need API keys, paid services or Docker.
 | Package | Purpose |
 |---|---|
 | `Django` 5.2 / 6.0 | Web framework, ORM, admin panel, authentication |
-| `djangorestframework` | REST API for sensors, field devices and integrations |
 | `python-dotenv` | Reads configuration from the `.env` file |
 | `whitenoise` | Serves static files in production |
 | `psycopg[binary]` | PostgreSQL driver (only used when `DB_ENGINE=postgres`) |
@@ -81,15 +80,15 @@ never required.
 | FR3 | Power and fuel monitoring: diesel generators, solar, wind, load, fuel tank, battery | **Telemetry → Power & fuel** |
 | FR4 | Automatic alerts for blizzards, extreme cold, whiteout, low fuel and low battery | `telemetry/alerts.py` creates incidents automatically |
 | FR5 | Incident and emergency reporting, with HQ acknowledgement (only HQ can acknowledge) and resolution | **Incidents & alerts** |
-| FR6 | Email notification to HQ and the station leader for HIGH/CRITICAL incidents, and when one is escalated | `operations/signals.py` |
+| FR6 | Email notification to HQ and the station leader for HIGH/CRITICAL incidents, and when one is escalated | `operations/notify.py` |
 | FR7 | Daily situation reports (SITREP) from stations to HQ | **Situation reports** |
 | FR8 | Expedition (ISEA) and crew management, including who is on station, on a field trip or in transit | **Members, Expeditions** |
 | FR9 | Medical monitoring of expedition members (vitals, fitness for duty); visible only to administrators and station leaders | **Medical checks** |
 | FR10 | Inventory of fuel, food, medical supplies and spares, with low-stock warnings; stock can't go negative (form validation and a database constraint) | **Stock items** |
 | FR11 | Equipment register with service schedule and overdue warnings; the crew keeps status and last service up to date | **Equipment** |
 | FR12 | Daily field logs of scientific work at each station | **Field logs** |
-| FR13 | Role-based access: three roles (Administrator, Station Leader, Operator) on one permission ladder; HQ sees all stations, station staff only their own; sensor accounts can only upload telemetry | `accounts/permissions.py`, `core/mixins.py`, `core/permissions.py` |
-| FR14 | REST API with token authentication for sensors and third-party systems | `/api/` |
+| FR13 | Role-based access: three roles (Administrator, Station Leader, Operator) kept as Django Groups; HQ sees all stations, station staff only their own | `accounts/roles.py` |
+| FR14 | JSON API: station gateways upload readings with their station's API key; signed-in users read data | `/api/` |
 | FR15 | CSV export of every list, for reports and offline analysis | **CSV** button on each list |
 | FR16 | Full data administration | Django admin at `/admin/` |
 
@@ -114,10 +113,9 @@ never required.
   timeout (`EMAIL_TIMEOUT`), so a mail outage never blocks or hangs data entry. The dashboard keeps the
   last known values when the link drops.
 * **Security:** login is required everywhere. Every page and API call is filtered by station, a
-  sensor token can only upload readings for its own station (and nothing else), the token endpoint is
-  rate limited, CSV exports are protected against spreadsheet formula injection, and CSRF protection is on.
-  The app refuses to start without a real `DJANGO_SECRET_KEY` when debug is off, and reports an error if
-  demo mode is left on.
+  station's API key can only upload readings for that station (and nothing else), CSV exports are protected against spreadsheet formula injection, and CSRF protection is on.
+  The app refuses to start without a real `DJANGO_SECRET_KEY` when debug is off, or with demo mode
+  on.
 * **Duplicate-alert control:** the same automatic alert isn't raised twice within 6 hours, and readings
   older than that (backfilled after an outage) are stored without raising alerts.
 * **Portability:** SQLite for development, PostgreSQL for production, switched with one setting.
@@ -127,7 +125,7 @@ never required.
 ## 3. Architecture
 
 ```
- Station AWS / power plant ──► gateway ──(VSAT, Token auth)──► /api/weather/  /api/power/
+ Station AWS / power plant ──► gateway ──(VSAT, API key)─────► /api/weather/  /api/power/
                                                                      │
                                                        alert rules (telemetry/alerts.py)
                                                                      │
@@ -139,14 +137,30 @@ never required.
 
 | Django app | Models |
 |---|---|
-| `accounts` | `User` with role (Administrator, Station Leader, Operator; plus a hidden Sensor role for API gateways) and station; `permissions.py` holds the rule table |
+| `accounts` | Django's built-in `User`, plus a `Profile` (station, phone, waiting for approval); the three roles are Groups, checked by the functions in `roles.py` |
 | `stations` | `Station`, `SitRep` |
 | `personnel` | `Expedition`, `Member`, `MedicalCheck` |
 | `inventory` | `Item` |
 | `operations` | `Equipment`, `Incident` |
 | `telemetry` | `WeatherReading`, `PowerReading`, alert rules |
 | `research` | `FieldLog` (field work at a station: date, place, activity, samples) |
-| `core` | dashboard, shared CRUD views, template tags, REST API, management commands |
+| `core` | landing page, dashboard, the JSON API (`api_views.py`), shared helpers (`page.py`), management commands |
+
+### How the code is written
+
+The code sticks to what the INT253 syllabus teaches, so it can be read top to bottom:
+
+* **Function views.** Every page is a plain function in its app's `views.py`, protected with
+  `@login_required`. Lists read filters from `request.GET` and page with `Paginator`; forms follow
+  *if POST → `form.is_valid()` → `save()` → message → redirect*.
+* **ModelForms** in each app's `forms.py`. Views limit the station dropdown to the user's own station.
+* **Templates**: one per page, all extending `base.html`, using only Django's built-in tags and filters.
+  Colours and labels come from simple model properties (e.g. `incident.severity_colour`).
+* **Roles** are Groups. Each view checks them with an `if`, using `accounts/roles.py`
+  (`is_admin`, `at_least_leader`, `at_least_operator`, `only_my_station`).
+* **Alerts** are plain function calls: after a reading is saved the view calls `check_weather()` or
+  `check_power()` (`telemetry/alerts.py`), which can open an incident and email HQ (`operations/notify.py`).
+* **The JSON API** is plain views returning `JsonResponse` (`core/api_views.py`), not a framework.
 
 ---
 
@@ -172,23 +186,21 @@ On macOS or Linux, activate with `source .venv/bin/activate`.
 python manage.py test
 ```
 
-The suite (175 tests, a few seconds) runs against a throwaway test database, so your demo
+The suite (85 tests, a few seconds) runs against a throwaway test database, so your demo
 data is never touched. It uses a fast password hasher while testing. It covers:
 
 | Area | File |
 |---|---|
-| Landing page, dashboard, top navigation, every list/form page, CSV export | `core/tests/test_pages.py` |
-| Station scoping, HQ-only permissions and medical confidentiality | `core/tests/test_scoping.py` |
-| REST API: tokens, idempotent bulk uploads, filters, sensor-only access, cross-station protection | `core/tests/test_api.py` |
-| Template helpers, `seed_demo`, `simulate_telemetry`, system checks | `core/tests/test_tags_and_commands.py` |
-| Automatic alert rules, de-duplication, backfilled readings, one reading per station and time | `telemetry/tests.py` |
+| Every page for every role, CSV export, landing page privacy, dashboard, the JSON API and sensor uploads | `core/tests.py` |
+| Roles, login and the remembered-username cookie, sign-up, HQ approval, demo switching | `accounts/tests.py` |
+| Station scoping, HQ-only station edits, SITREPs | `stations/tests.py` |
+| Crew scoping, medical confidentiality, expeditions | `personnel/tests.py` |
+| Stock counts, no negative stock, low-stock list | `inventory/tests.py` |
 | Incident emails and escalation, HQ-only acknowledgement, equipment service schedule | `operations/tests.py` |
-| Stock counts, the low-stock list and the no-negative-stock rule | `inventory/tests.py` |
-| Login, logout, demo switching and sign-up | `accounts/tests.py` |
-| The three roles: every add/edit page, buttons, API writes, the roles page, the role migration | `core/tests/test_roles.py` |
-| SITREP, medical and field-log authorship | `stations/tests.py` |
+| Every alert rule, duplicate control, backlog readings, manual readings | `telemetry/tests.py` |
+| Field logs: authors, scoping, search | `research/tests.py` |
 
-Shared test fixtures live in `core/testing.py`.
+Shared test data (stations, one user per role, a few records) lives in `core/testing.py`.
 
 For development, `pip install -r requirements-dev.txt` adds `ruff` (lint: `ruff check .`) and
 `coverage`. GitHub Actions (`.github/workflows/ci.yml`) runs the lint, `manage.py check`, a
@@ -210,8 +222,8 @@ Every demo account uses the password **`Antarctica@2026`**.
 
 Three roles form a ladder: **Operator < Station Leader < Administrator**. Each can do everything the one
 below it can. Everyone can view their own station's records (administrators see every station); medical
-checks are visible to leaders and administrators only. The rule table lives in `accounts/permissions.py`
-and drives the pages, the buttons and the REST API alike. Signed-in users can see it at
+checks are visible to leaders and administrators only. Roles are Django Groups; the views check them
+with the functions in `accounts/roles.py`, and the buttons follow the same rules. Signed-in users can see it at
 **Roles & access** (`/accounts/roles/`, in the account menu).
 
 | Records | Add | Edit |
@@ -238,9 +250,9 @@ This only works for the five seeded demo accounts above, and only while `DEMO_MO
 to the value of `DJANGO_DEBUG`. **Set `DEMO_MODE=False` (or `DJANGO_DEBUG=False`) on any real deployment**,
 otherwise anyone who can reach the site could sign in as the HQ administrator.
 
-`seed_demo` also creates the sensor accounts `sensor_maitri` and `sensor_bharati` (role *Sensor*:
-no password, no web access, API uploads only) and prints their API tokens. Run `python manage.py seed_demo --reset` to reload clean demo data (this
-generates new tokens).
+`seed_demo` also prints each station's **sensor API key** (the gateways send it in the `X-API-Key`
+header). Administrators can also see the keys on the *Sensor API* page and in the admin panel. Run
+`python manage.py seed_demo --reset` to reload clean demo data (this generates new keys).
 
 ### New accounts (sign-up with HQ approval)
 
@@ -285,36 +297,35 @@ Keep the dashboard open: values refresh every minute, and alert emails print in 
 
 ---
 
-## 6. REST API
+## 6. JSON API
 
-Authenticate with a session (when logged in through the browser) or a token header:
-`Authorization: Token <key>`. Get a token with `POST /api/auth/token/` using
-`{"username": "...", "password": "..."}`, or run `python manage.py drf_create_token <username>`.
+Plain Django views that return JSON (`core/api_views.py`).
 
-| Method | Endpoint | Notes |
-|---|---|---|
-| GET | `/api/live/` | Latest weather, power and open-incident count per station |
-| GET | `/api/stations/` | Stations visible to the user |
-| GET, POST | `/api/weather/` | Filters: `?station=MAI&since=2026-11-19T00:00:00Z` (an invalid `since` is a 400). POST accepts one object or a list |
-| GET, POST | `/api/power/` | Same filters and bulk upload |
-| GET, POST, PATCH | `/api/incidents/` | `?open=1` for unresolved incidents. Only HQ can set `status` to `ACKNOWLEDGED` |
-| GET | `/api/inventory/` | `?low=1` for low-stock items |
-
-Example sensor upload:
+**Station gateways** upload readings with their station's API key in the `X-API-Key` header:
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/weather/ \
-  -H "Authorization: Token <sensor token>" -H "Content-Type: application/json" \
-  -d '[{"station":"BHA","recorded_at":"2026-11-20T06:00:00Z","temperature_c":-12.4,"wind_speed_kmh":64,"pressure_hpa":972}]'
+  -H "X-API-Key: <station key>" -H "Content-Type: application/json" \
+  -d '[{"recorded_at":"2026-11-20T06:00:00Z","temperature_c":-12.4,"wind_speed_kmh":64,"pressure_hpa":972}]'
 ```
 
-A list upload answers `201` with `{"created": n, "skipped": m, "results": [...]}`. Readings whose
-station and `recorded_at` are already stored are skipped, so always send `recorded_at` from the gateway
-and resend the whole buffer after a failed upload. Station codes are case-insensitive.
+One reading answers `201` with the reading; a list answers `201` with `{"created": n, "skipped": m,
+"results": [...]}`. Readings whose station and `recorded_at` are already stored are skipped, so always
+send `recorded_at` from the gateway and resend the whole buffer after a failed upload. A wrong key is a
+`401`; a key can only send data for its own station.
 
-Sensor accounts (role *Sensor*) can only `POST` to `/api/weather/` and `/api/power/`; every other
-endpoint answers 403. `POST /api/auth/token/` is limited to `API_RATE_TOKEN` (default 10/min) per
-client, and every user to `API_RATE_USER` (default 600/min).
+**Signed-in users** (the browser session) can read their own station's data:
+
+| Method | Endpoint | Notes |
+|---|---|---|
+| GET | `/api/live/` | Latest weather, power and open-incident count per station (the dashboard polls this) |
+| GET | `/api/stations/` | Stations visible to the user |
+| GET | `/api/weather/`, `/api/power/` | Newest first, 50 per page. Filters: `?station=MAI&since=2026-11-19T00:00:00Z&page=2` (an invalid `since` is a 400) |
+| GET, POST | `/api/incidents/` | `?open=1` for unresolved incidents. POST reports one (any station role) |
+| GET, PATCH | `/api/incidents/<id>/` | PATCH needs a station leader; only HQ can set `status` to `ACKNOWLEDGED` |
+| GET | `/api/inventory/` | `?low=1` for low-stock items |
+
+The *Sensor API* page in the account menu shows the same help inside the app.
 
 ## 7. Automatic alert rules
 
@@ -337,8 +348,8 @@ The dashboard and station charts draw these same thresholds as dashed lines. Rea
 
 * Set `DJANGO_DEBUG=False`, a long random `DJANGO_SECRET_KEY` and `DJANGO_ALLOWED_HOSTS` (plus
   `DJANGO_CSRF_TRUSTED_ORIGINS` for your HTTPS origin). The app won't start with the placeholder key.
-* Make sure `DEMO_MODE` is off (it is when `DJANGO_DEBUG=False`, unless you set it; `manage.py check`
-  reports `polarops.E001` otherwise), and delete or re-password the demo accounts.
+* Make sure `DEMO_MODE` is off (it is when `DJANGO_DEBUG=False`, unless you set it; the app refuses to
+  start otherwise), and delete or re-password the demo accounts.
 * Run `python manage.py check --deploy` and fix what it reports.
 * Use PostgreSQL and run `python manage.py collectstatic`.
 * Serve with gunicorn on Linux (waitress on Windows; both are listed, commented out, in

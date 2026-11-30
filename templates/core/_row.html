@@ -1,0 +1,4 @@
+{# One row of a record's datasheet. Use: {% include "core/_row.html" with label="Name" value=item.name %} #}
+<div class="sheet-row{% if wide %} wide{% endif %}">
+  <span class="k">{{ label }}</span><span class="lead" aria-hidden="true"></span><span class="v">{% if value or value == 0 %}{% if wide %}{{ value|linebreaksbr }}{% else %}{{ value }}{% endif %}{% else %}—{% endif %}</span>
+</div>

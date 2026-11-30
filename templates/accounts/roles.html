@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block title %}Roles &amp; access{% endblock %}
 {% block content %}
 <header class="page-head">
   <div>
@@ -9,18 +10,24 @@
 </header>
 
 <div class="grid grid-3 roles-grid">
-  {% for r in roles %}
-  <article class="role-card{% if r.mine %} mine{% endif %}">
-    <header>
-      <span class="avatar role-{{ r.value|lower }}">{{ r.rank }}</span>
-      <h2>{{ r.label }}</h2>
-      <span class="role-rank">{% if r.mine %}Your role{% else %}Rank {{ r.rank }}{% endif %}</span>
-    </header>
-    <p>{{ r.summary }}</p>
+  <article class="role-card{% if my_role == 'Administrator' %} mine{% endif %}">
+    <header><span class="avatar role-hq_admin">3</span><h2>Administrator</h2><span class="role-rank">{% if my_role == 'Administrator' %}Your role{% else %}Rank 3{% endif %}</span></header>
+    <p>NCPOR HQ. Sees every station and can change anything, including stations, expeditions and account requests. Only role that can acknowledge incidents.</p>
   </article>
-  {% endfor %}
+  <article class="role-card{% if my_role == 'Station Leader' %} mine{% endif %}">
+    <header><span class="avatar role-station_leader">2</span><h2>Station Leader</h2><span class="role-rank">{% if my_role == 'Station Leader' %}Your role{% else %}Rank 2{% endif %}</span></header>
+    <p>Runs one station. Can add and change every record there, sees medical checks, and is emailed about the station's incidents.</p>
+  </article>
+  <article class="role-card{% if my_role == 'Operator' %} mine{% endif %}">
+    <header><span class="avatar role-operator">1</span><h2>Operator</h2><span class="role-rank">{% if my_role == 'Operator' %}Your role{% else %}Rank 1{% endif %}</span></header>
+    <p>Station crew. Sees their station's data and makes the day-to-day entries: incidents, readings, stock counts, equipment status and field logs.</p>
+  </article>
 </div>
 
+{% comment %}
+  Each row: what the three roles may do. "yes" / "no" are just text here; the views check the
+  same rules with the functions in accounts/roles.py.
+{% endcomment %}
 <section class="panel" style="margin-top: 1.25rem;">
   <div class="panel-head"><h2><span class="idx">01</span>Who can add and edit</h2><span class="aside">Everyone can view their station's records · medical checks: leaders and administrators</span></div>
   <div class="table-wrap">
@@ -28,17 +35,19 @@
       <thead>
         <tr>
           <th scope="col">Records</th>
-          {% for r in roles %}<th scope="col"{% if r.mine %} class="mine"{% endif %}>{{ r.label }}</th>{% endfor %}
+          <th scope="col"{% if my_role == 'Administrator' %} class="mine"{% endif %}>Administrator</th>
+          <th scope="col"{% if my_role == 'Station Leader' %} class="mine"{% endif %}>Station Leader</th>
+          <th scope="col"{% if my_role == 'Operator' %} class="mine"{% endif %}>Operator</th>
         </tr>
       </thead>
       <tbody>
-        {% for row in rows %}
+        {% for row in table %}
         <tr>
-          <th scope="row">{{ row.title }}</th>
-          {% for c in row.cells %}
-          <td class="cell{% if c.role == my_role %} mine{% endif %}">
-            <span class="access-mark {{ c.add|yesno:'yes,no' }}"><i class="ph-light {{ c.add|yesno:'ph-check,ph-minus' }}" aria-hidden="true"></i>Add<span class="sr-only">: {{ c.add|yesno:"allowed,not allowed" }}</span></span>
-            <span class="access-mark {{ c.edit|yesno:'yes,no' }}"><i class="ph-light {{ c.edit|yesno:'ph-check,ph-minus' }}" aria-hidden="true"></i>Edit<span class="sr-only">: {{ c.edit|yesno:"allowed,not allowed" }}</span></span>
+          <th scope="row">{{ row.0 }}</th>
+          {% for cell in row.1 %}
+          <td class="cell{% if cell.0 == my_role %} mine{% endif %}">
+            <span class="access-mark {{ cell.1|yesno:'yes,no' }}"><i class="ph-light {{ cell.1|yesno:'ph-check,ph-minus' }}" aria-hidden="true"></i>Add<span class="sr-only">: {{ cell.1|yesno:"allowed,not allowed" }}</span></span>
+            <span class="access-mark {{ cell.2|yesno:'yes,no' }}"><i class="ph-light {{ cell.2|yesno:'ph-check,ph-minus' }}" aria-hidden="true"></i>Edit<span class="sr-only">: {{ cell.2|yesno:"allowed,not allowed" }}</span></span>
           </td>
           {% endfor %}
         </tr>
@@ -46,6 +55,6 @@
       </tbody>
     </table>
   </div>
-  <div class="panel-foot"><span class="mono muted">Only an administrator can acknowledge an incident · sensor gateways upload readings through the API only</span></div>
+  <div class="panel-foot"><span class="mono muted">Only an administrator can acknowledge an incident · sensor gateways upload readings with their station's API key</span></div>
 </section>
 {% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include "core/_list_head.html" with subtitle="Generators, vehicles, communication and scientific instruments" %}
+
+<form method="get" class="filters" role="search">
+  <label class="filter-search"><span class="sr-only">Search</span>
+    <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" name="q" value="{{ request.GET.q }}" class="field" placeholder="Search equipment">
+  </label>
+  {% include "core/_station_filter.html" %}
+  {% include "core/_choice_filter.html" with name="kind" label="Type" choices=kinds current=request.GET.kind %}
+  {% include "core/_choice_filter.html" with name="status" label="Status" choices=statuses current=request.GET.status %}
+  <button class="btn btn-ink btn-sm" type="submit">Apply</button>
+  {% if request.GET %}<a class="clear text-link" href="{{ request.path }}">Clear</a>{% endif %}
+</form>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Equipment</th><th>Station</th><th>Type</th><th>Status</th><th>Last serviced</th><th>Next service</th><th>Service</th>{% if can_edit %}<th><span class="sr-only">Edit</span></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for e in page %}
+          <tr>
+            <td><a href="{% url 'operations:equipment_detail' e.pk %}" class="row-link">{{ e.name }}</a></td>
+            <td>{{ e.station.name }}</td>
+            <td>{{ e.get_kind_display }}</td>
+            <td><span class="tag tag-{{ e.status_colour }}">{{ e.get_status_display }}</span></td>
+            <td>{{ e.last_serviced_on|date:"d M Y"|default:"—" }}</td>
+            <td>{{ e.next_service_due|date:"d M Y"|default:"—" }}</td>
+            <td><span class="tag tag-{{ e.service_colour }}">{{ e.service_state }}</span></td>
+            {% if can_edit %}<td class="act"><a class="btn btn-ghost btn-sm btn-icon" href="{% url 'operations:equipment_edit' e.pk %}" title="Edit" aria-label="Edit"><i class="ph-light ph-pencil-simple"></i></a></td>{% endif %}
+          </tr>
+        {% empty %}
+          {% include "core/_empty_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" %}
+</section>
+{% endblock %}

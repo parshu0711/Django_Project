@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load static polar_tags %}
+{% extends "base.html" %}{% load static %}
 {% block title %}Sign in{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/landing.css' %}?v=10">{% endblock %}
 {% block body %}
@@ -13,10 +13,10 @@
       {% for message in messages %}
         <div class="notice notice-{{ message.tags|default:'info' }} login-error" role="status"><span class="notice-kicker">{{ message.level_tag|default:"note" }}</span><span>{{ message }}</span></div>
       {% endfor %}
-      {% if form.pending %}
+      {% if error == "pending" %}
         <div class="notice notice-warning login-error" role="alert"><span class="notice-kicker">Pending</span><span>Your account request is waiting for approval by NCPOR HQ. You'll get an email when it's ready.</span></div>
-      {% elif form.errors %}
-        <div class="notice notice-danger login-error" role="alert"><span class="notice-kicker">Denied</span><span>Incorrect username or password.</span></div>
+      {% elif error %}
+        <div class="notice notice-danger login-error" role="alert"><span class="notice-kicker">Denied</span><span>{{ error }}</span></div>
       {% endif %}
       <form method="post" class="access-form">{% csrf_token %}
         <input type="hidden" name="next" value="{{ next }}">
@@ -38,8 +38,8 @@
           <form method="post" action="{% url 'accounts:switch' %}" class="demo-grid">{% csrf_token %}
             {% for acct in demo_accounts %}
               <button type="submit" name="username" value="{{ acct.username }}" class="demo-chip">
-                <span class="avatar sm role-{{ acct.role|lower }}">{{ acct.first_name|first|default:acct.username|first|upper }}</span>
-                <span><strong>{{ acct.get_role_display|cut:" (NCPOR HQ)" }}</strong><small>{% if acct.is_hq %}All stations{% else %}{{ acct.station.name|default:"No station" }}{% endif %}</small></span>
+                <span class="avatar sm {{ acct.avatar_class }}">{{ acct.initial }}</span>
+                <span><strong>{{ acct.role }}</strong><small>{{ acct.where }}</small></span>
               </button>
             {% empty %}
               <p class="mono faint">Run manage.py seed_demo to create the demo accounts.</p>
@@ -51,8 +51,7 @@
     </div>
   </section>
 </div>
-{% station_points as login_points %}
-{{ login_points|json_script:"map-data" }}
+{{ globe_points|json_script:"map-data" }}
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'js/globe.js' %}?v=3"></script>

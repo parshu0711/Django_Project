@@ -9,32 +9,21 @@ import random
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group, User
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
-from rest_framework.authtoken.models import Token
 
+from accounts.demo import DEMO_PASSWORD, DEMO_USERS
+from accounts.models import Profile
+from accounts.roles import ROLES
 from inventory.models import Item
 from operations.models import Equipment, Incident
 from personnel.models import Expedition, MedicalCheck, Member
 from research.models import FieldLog
 from stations.models import SitRep, Station
+from telemetry.alerts import check_power, check_weather
 from telemetry.models import PowerReading, WeatherReading
-
-DEMO_PASSWORD = "Antarctica@2026"
-
-DEMO_USERS = [
-    # username, first, last, role, station code, superuser
-    ("hq_admin", "Anita", "Rao", "HQ_ADMIN", None, True),
-    ("maitri_leader", "Rajesh", "Kumar", "STATION_LEADER", "MAI", False),
-    ("bharati_leader", "Sunita", "Nair", "STATION_LEADER", "BHA", False),
-    ("maitri_operator", "Priya", "Sharma", "OPERATOR", "MAI", False),
-    ("bharati_operator", "Vikram", "Singh", "OPERATOR", "BHA", False),
-]
-# Demo accounts from before the roles were trimmed to three; --reset removes them too.
-LEGACY_DEMO_USERS = ["maitri_doctor", "bharati_engineer", "maitri_scientist"]
-SENSOR_USERS = [("sensor_maitri", "MAI"), ("sensor_bharati", "BHA")]
 
 STATIONS = [
     dict(
@@ -172,7 +161,10 @@ class Command(BaseCommand):
         self.now = timezone.now().replace(minute=0, second=0, microsecond=0)
         self.today = timezone.localdate()
 
-        stations = {s["code"]: Station.objects.create(**s) for s in STATIONS}
+        stations = {}
+        for details in STATIONS:
+            station = Station.objects.create(**details)
+            stations[station.code] = station
         users = self._users(stations)
         expeditions = self._expeditions()
         members = self._members(stations, expeditions, users)
@@ -188,39 +180,38 @@ class Command(BaseCommand):
         self.stdout.write(f"All demo accounts use the password: {DEMO_PASSWORD}")
         for username, *_ in DEMO_USERS:
             self.stdout.write(f"  - {username}")
-        self.stdout.write("\nSensor API tokens (Authorization: Token <key>):")
-        for username, _ in SENSOR_USERS:
-            token = Token.objects.get(user__username=username)
-            self.stdout.write(f"  - {username}: {token.key}")
+        self.stdout.write("\nSensor API keys (send as the X-API-Key header):")
+        for station in stations.values():
+            self.stdout.write(f"  - {station.code}: {station.api_key}")
 
     # ------------------------------------------------------------------
     def _reset(self):
-        User = get_user_model()
         Member.objects.all().delete()
         Station.objects.all().delete()          # cascades to most station data
         Expedition.objects.all().delete()
-        names = [u[0] for u in DEMO_USERS] + [u[0] for u in SENSOR_USERS] + LEGACY_DEMO_USERS
-        User.objects.filter(username__in=names).delete()
+        usernames = [row[0] for row in DEMO_USERS]
+        User.objects.filter(username__in=usernames).delete()
         self.stdout.write("Existing demo data removed.")
 
     def _users(self, stations):
-        User = get_user_model()
+        # the three role groups (created once, reused afterwards)
+        for role in ROLES:
+            Group.objects.get_or_create(name=role)
+
         users = {}
-        for username, first, last, role, code, superuser in DEMO_USERS:
-            user = User(
-                username=username, first_name=first, last_name=last, role=role,
-                station=stations.get(code), email=f"{username}@example.org",
-                is_staff=superuser, is_superuser=superuser,
+        for username, first, last, role, code in DEMO_USERS:
+            is_admin = role == "Administrator"
+            user = User.objects.create_user(
+                username=username, password=DEMO_PASSWORD, first_name=first, last_name=last,
+                email=f"{username}@example.org",
             )
-            user.set_password(DEMO_PASSWORD)
-            user.save()
+            if is_admin:                        # the HQ administrator can also use the admin panel
+                user.is_staff = True
+                user.is_superuser = True
+                user.save()
+            user.groups.add(Group.objects.get(name=role))
+            Profile.objects.create(user=user, station=stations.get(code))
             users[username] = user
-        for username, code in SENSOR_USERS:
-            sensor = User(username=username, first_name="AWS gateway", last_name=stations[code].name,
-                          role=User.Role.SENSOR, station=stations[code])
-            sensor.set_unusable_password()
-            sensor.save()
-            Token.objects.create(user=sensor)
         return users
 
     def _expeditions(self):
@@ -369,7 +360,7 @@ class Command(BaseCommand):
                 reported_by=users["maitri_leader"] if code == "MAI" else users["bharati_leader"],
                 action_taken="Situation handled by station team." if status == "RESOLVED" else "",
             ))
-        Incident.objects.bulk_create(objs)   # bulk_create: no alert emails for historical records
+        Incident.objects.bulk_create(objs)   # past incidents: saved directly, no alert emails
 
     def _telemetry(self, stations):
         profiles = {
@@ -408,21 +399,25 @@ class Command(BaseCommand):
             WeatherReading.objects.bulk_create(weather)
             PowerReading.objects.bulk_create(power)
 
-        # latest live readings go through normal save() so alert rules run:
+        # the latest "live" readings, checked by the alert rules like real sensor data:
         # Bharati is hit by a blizzard right now -> automatic CRITICAL/HIGH incident + email to HQ
-        WeatherReading.objects.create(
+        blizzard = WeatherReading.objects.create(
             station=stations["BHA"], recorded_at=self.now, temperature_c=-11.8, wind_speed_kmh=118.0,
             wind_direction_deg=120, pressure_hpa=968.4, humidity_pct=88, visibility_km=0.4,
         )
-        PowerReading.objects.create(
+        bha_power = PowerReading.objects.create(
             station=stations["BHA"], recorded_at=self.now, generator_kw=78.0, solar_kw=2.1, wind_kw=0.0,
             load_kw=80.1, fuel_level_pct=70.6, battery_pct=71,
         )
-        WeatherReading.objects.create(
+        mai_weather = WeatherReading.objects.create(
             station=stations["MAI"], recorded_at=self.now, temperature_c=-6.4, wind_speed_kmh=24.0,
             wind_direction_deg=135, pressure_hpa=986.1, humidity_pct=48, visibility_km=18,
         )
-        PowerReading.objects.create(
+        mai_power = PowerReading.objects.create(
             station=stations["MAI"], recorded_at=self.now, generator_kw=58.0, solar_kw=17.5, wind_kw=5.3,
             load_kw=80.8, fuel_level_pct=47.7, battery_pct=88,
         )
+        check_weather(blizzard)
+        check_power(bha_power)
+        check_weather(mai_weather)
+        check_power(mai_power)

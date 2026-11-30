@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from django.conf import settings
+from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -61,6 +61,14 @@ class Equipment(models.Model):
             return "DUE_SOON"
         return "OK"
 
+    @property
+    def status_colour(self):
+        return {"OPERATIONAL": "success", "STANDBY": "info", "MAINTENANCE": "warning", "FAULTY": "danger"}[self.status]
+
+    @property
+    def service_colour(self):
+        return {"OK": "success", "DUE_SOON": "warning", "OVERDUE": "danger"}.get(self.service_state, "secondary")
+
 
 class Incident(models.Model):
     class Severity(models.TextChoices):
@@ -91,7 +99,7 @@ class Incident(models.Model):
     description = models.TextField()
     action_taken = models.TextField(blank=True)
     reported_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="incidents_reported"
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="incidents_reported"
     )
     reported_at = models.DateTimeField(default=timezone.now)
     resolved_at = models.DateTimeField(null=True, blank=True)
@@ -107,6 +115,18 @@ class Incident(models.Model):
 
     def get_absolute_url(self):
         return reverse("operations:incident_detail", args=[self.pk])
+
+    @property
+    def severity_colour(self):
+        return {"LOW": "secondary", "MEDIUM": "info", "HIGH": "warning", "CRITICAL": "danger"}[self.severity]
+
+    @property
+    def status_colour(self):
+        return {"OPEN": "danger", "ACKNOWLEDGED": "warning", "RESOLVED": "success"}[self.status]
+
+    @property
+    def is_serious(self):
+        return self.severity in ("HIGH", "CRITICAL")
 
     def save(self, *args, **kwargs):
         if self.status == self.Status.RESOLVED and not self.resolved_at:

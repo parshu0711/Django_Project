@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load polar_tags static %}
+{% extends "base.html" %}{% load static %}
 {% block title %}{{ station.name }}{% endblock %}
 {% block content %}
 {% with st=station w=weather p=power %}
@@ -8,20 +8,19 @@
     <h1 class="page-title" data-fx="split">{{ st.name }}</h1>
   </div>
   <div class="page-actions">
-    {% can_create 'stations:sitrep' as may_sitrep %}{% can_create 'operations:incident' as may_report %}{% can_edit 'stations:station' as may_edit %}
-    {% if may_sitrep %}<a class="btn btn-ghost btn-sm" href="{% url 'stations:sitrep_create' %}?station={{ st.pk }}"><i class="ph-light ph-note-pencil"></i>SITREP</a>{% endif %}
-    {% if may_report %}<a class="btn btn-signal btn-sm" href="{% url 'operations:incident_create' %}?station={{ st.pk }}"><span class="spark" aria-hidden="true"></span>Incident</a>{% endif %}
-    {% if may_edit %}<a class="btn btn-ink btn-sm" href="{% url 'stations:station_edit' st.pk %}"><i class="ph-light ph-pencil-simple"></i>Edit</a>{% endif %}
+    {% if can_sitrep %}<a class="btn btn-ghost btn-sm" href="{% url 'stations:sitrep_create' %}?station={{ st.pk }}"><i class="ph-light ph-note-pencil"></i>SITREP</a>{% endif %}
+    {% if can_report %}<a class="btn btn-signal btn-sm" href="{% url 'operations:incident_create' %}?station={{ st.pk }}"><span class="spark" aria-hidden="true"></span>Incident</a>{% endif %}
+    {% if can_edit %}<a class="btn btn-ink btn-sm" href="{% url 'stations:station_edit' st.pk %}"><i class="ph-light ph-pencil-simple"></i>Edit</a>{% endif %}
   </div>
 </header>
 
 <section class="station-band">
   <div>
     <div style="display: flex; flex-wrap: wrap; gap: .6rem; align-items: center;">
-      <span class="tag tag-{{ st.status|badge_colour }}">{{ st.get_status_display }}</span>
+      <span class="tag tag-{{ st.status_colour }}">{{ st.get_status_display }}</span>
       <span class="mono muted">Station {{ st.code }} — {{ st.region|default:"Antarctica" }}</span>
     </div>
-    <p class="coords" data-fx="decrypt">{{ st.latitude|dms:"lat" }} {{ st.longitude|dms:"lng" }}</p>
+    <p class="coords" data-fx="decrypt">{{ st.lat_dms }} {{ st.lng_dms }}</p>
     <div class="facts mono">
       <span>Est. <b>{{ st.established|default:"—" }}</b></span>
       <span>Winter <b>{{ st.capacity_winter }}</b></span>
@@ -34,12 +33,12 @@
 </section>
 
 <nav class="kpis" aria-label="Station readings">
-  <div class="kpi"><span class="k mono"><span>Air temp</span><i class="ph-light ph-thermometer-cold"></i></span><span class="v">{{ w.temperature_c|floatformat:1|default:"—" }}<small>°C</small></span><span class="s">{{ w.recorded_at|ago }}</span></div>
-  <div class="kpi"><span class="k mono"><span>Wind {% wind_dir w.wind_direction_deg %}</span><i class="ph-light ph-wind"></i></span><span class="v">{{ w.wind_speed_kmh|floatformat:0|default:"—" }}<small>km/h</small></span><span class="s">{{ w.pressure_hpa|floatformat:0|default:"—" }} hPa</span></div>
+  <div class="kpi"><span class="k mono"><span>Air temp</span><i class="ph-light ph-thermometer-cold"></i></span><span class="v">{{ w.temperature_c|floatformat:1|default:"—" }}<small>°C</small></span><span class="s">{{ w.ago|default:'never' }}</span></div>
+  <div class="kpi"><span class="k mono"><span>Wind {{ w.wind_compass }}</span><i class="ph-light ph-wind"></i></span><span class="v">{{ w.wind_speed_kmh|floatformat:0|default:"—" }}<small>km/h</small></span><span class="s">{{ w.pressure_hpa|floatformat:0|default:"—" }} hPa</span></div>
   <div class="kpi{% if p and p.fuel_level_pct <= ALERT_THRESHOLDS.fuel_pct %} alert{% endif %}"><span class="k mono"><span>Fuel</span><i class="ph-light ph-gauge"></i></span><span class="v">{{ p.fuel_level_pct|floatformat:0|default:"—" }}<small>%</small></span><span class="s">Main tank reserve</span></div>
   <div class="kpi"><span class="k mono"><span>Load</span><i class="ph-light ph-lightning"></i></span><span class="v">{{ p.load_kw|floatformat:0|default:"—" }}<small>kW</small></span><span class="s">{{ p.renewable_pct|floatformat:0|default:"0" }}% renewable</span></div>
   <a class="kpi" href="{% url 'personnel:member_list' %}?station={{ st.pk }}"><span class="k mono"><span>Crew</span><i class="ph-light ph-arrow-up-right"></i></span><span class="v" data-fx="count" data-to="{{ crew|length }}">{{ crew|length }}</span><span class="s">Present on station</span></a>
-  <a class="kpi{% if equipment_summary|get_item:'FAULTY' %} alert{% endif %}" href="{% url 'operations:equipment_list' %}?station={{ st.pk }}&amp;status=FAULTY"><span class="k mono"><span>Faulty</span><i class="ph-light ph-arrow-up-right"></i></span><span class="v">{{ equipment_summary|get_item:"FAULTY"|default:0 }}</span><span class="s">{{ equipment_summary|get_item:"MAINTENANCE"|default:0 }} in maintenance</span></a>
+  <a class="kpi{% if faulty_count %} alert{% endif %}" href="{% url 'operations:equipment_list' %}?station={{ st.pk }}&amp;status=FAULTY"><span class="k mono"><span>Faulty</span><i class="ph-light ph-arrow-up-right"></i></span><span class="v">{{ faulty_count }}</span><span class="s">{{ maintenance_count }} in maintenance</span></a>
 </nav>
 
 <div class="grid grid-2" style="margin-bottom: 1rem;">
@@ -55,8 +54,8 @@
     <ul class="log">
       {% for i in incidents %}
         <li><span class="when mono">{{ i.reported_at|date:"d M" }}<br>{{ i.reported_at|date:"H:i" }}</span>
-          <div class="what"><span class="sev sev-{{ i.severity|badge_colour:'severity' }}" title="{{ i.get_severity_display }}"></span><a href="{{ i.get_absolute_url }}">{{ i.title }}</a><span class="meta mono">{{ i.get_category_display }}{% if i.auto_generated %} · auto{% endif %}</span></div>
-          <span class="tag tag-{{ i.status|badge_colour }}">{{ i.get_status_display }}</span></li>
+          <div class="what"><span class="sev sev-{{ i.severity_colour }}" title="{{ i.get_severity_display }}"></span><a href="{{ i.get_absolute_url }}">{{ i.title }}</a><span class="meta mono">{{ i.get_category_display }}{% if i.auto_generated %} · auto{% endif %}</span></div>
+          <span class="tag tag-{{ i.status_colour }}">{{ i.get_status_display }}</span></li>
       {% empty %}<li class="quiet mono">No open incidents.</li>{% endfor %}
     </ul>
   </section>
@@ -66,7 +65,7 @@
       {% for s in sitreps %}
         <li><span class="when mono">{{ s.report_date|date:"d M" }}<br>{{ s.report_date|date:"Y" }}</span>
           <div class="what"><a href="{{ s.get_absolute_url }}">{{ s.personnel_on_station }} on station</a><span class="meta">{{ s.activities|truncatechars:110 }}</span></div>
-          <span class="tag tag-{{ s.overall_status|badge_colour }}">{{ s.get_overall_status_display }}</span></li>
+          <span class="tag tag-{{ s.status_colour }}">{{ s.get_overall_status_display }}</span></li>
       {% empty %}<li class="quiet mono">No SITREPs yet.</li>{% endfor %}
     </ul>
   </section>
@@ -76,14 +75,14 @@
   <section class="panel">
     <div class="panel-head"><h2><span class="idx">L-03</span>Personnel present</h2><a class="text-link" href="{% url 'personnel:member_list' %}?station={{ st.pk }}">All ▸</a></div>
     <ul class="log compact">
-      {% for m in crew %}<li><div class="what"><a href="{{ m.get_absolute_url }}">{{ m.full_name }}</a><span class="meta mono">{{ m.designation }}{% if m.organisation %} · {{ m.organisation }}{% endif %}</span></div><span class="tag tag-{{ m.status|badge_colour }}">{{ m.get_status_display }}</span></li>
+      {% for m in crew %}<li><div class="what"><a href="{{ m.get_absolute_url }}">{{ m.full_name }}</a><span class="meta mono">{{ m.designation }}{% if m.organisation %} · {{ m.organisation }}{% endif %}</span></div><span class="tag tag-{{ m.status_colour }}">{{ m.get_status_display }}</span></li>
       {% empty %}<li class="quiet mono">No one on station.</li>{% endfor %}
     </ul>
   </section>
   <section class="panel">
     <div class="panel-head"><h2><span class="idx">L-04</span>Equipment</h2><a class="text-link" href="{% url 'operations:equipment_list' %}?station={{ st.pk }}">All ▸</a></div>
     <ul class="log compact">
-      {% for e in equipment %}<li><div class="what"><a href="{{ e.get_absolute_url }}">{{ e.name }}</a><span class="meta mono">{{ e.get_kind_display }}{% if e.next_service_due %} · service {{ e.next_service_due|date:"d M" }}{% endif %}</span></div><span class="tag tag-{{ e.status|badge_colour }}">{{ e.get_status_display }}</span></li>
+      {% for e in equipment %}<li><div class="what"><a href="{{ e.get_absolute_url }}">{{ e.name }}</a><span class="meta mono">{{ e.get_kind_display }}{% if e.next_service_due %} · service {{ e.next_service_due|date:"d M" }}{% endif %}</span></div><span class="tag tag-{{ e.status_colour }}">{{ e.get_status_display }}</span></li>
       {% empty %}<li class="quiet mono">No equipment registered.</li>{% endfor %}
     </ul>
   </section>
@@ -104,8 +103,7 @@
     </section>
   </div>
 </div>
-{% station_points st as st_points %}
-{{ st_points|json_script:"station-point" }}
+{{ globe_points|json_script:"station-point" }}
 {% endwith %}
 {{ chart_data|json_script:"chart-data" }}
 {{ ALERT_THRESHOLDS|json_script:"alert-thresholds" }}

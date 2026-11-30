@@ -1,22 +1,35 @@
-from django.contrib import admin, messages
-from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.models import User
 
-from .models import User
+from .models import Profile
 
 
-@admin.register(User)
-class UserAdmin(BaseUserAdmin):
-    list_display = ("username", "get_full_name", "role", "station", "email", "is_active", "pending_approval")
-    list_filter = ("pending_approval", "role", "station", "is_active", "is_staff")
-    fieldsets = BaseUserAdmin.fieldsets + (
-        ("Station assignment", {"fields": ("role", "station", "phone", "pending_approval")}),
-    )
-    add_fieldsets = BaseUserAdmin.add_fieldsets + (
-        ("Station assignment", {"fields": ("first_name", "last_name", "email", "role", "station")}),
-    )
-    actions = ["approve_signups"]
+class ProfileInline(admin.StackedInline):
+    """Show the station details on the same admin page as the user."""
+
+    model = Profile
+    can_delete = False
+
+
+class PolarUserAdmin(UserAdmin):
+    inlines = [ProfileInline]
+    list_display = ("username", "first_name", "last_name", "email", "is_active")
+    list_filter = ("groups", "is_active", "profile__pending_approval", "profile__station")
+    actions = ["approve_requests"]
 
     @admin.action(description="Approve selected account requests")
-    def approve_signups(self, request, queryset):
-        count = queryset.filter(pending_approval=True).update(is_active=True, pending_approval=False)
-        self.message_user(request, f"Approved {count} account request(s).", messages.SUCCESS)
+    def approve_requests(self, request, queryset):
+        count = 0
+        for user in queryset.filter(profile__pending_approval=True):
+            user.is_active = True
+            user.save()
+            user.profile.pending_approval = False
+            user.profile.save()
+            count += 1
+        self.message_user(request, f"Approved {count} account request(s).")
+
+
+# replace Django's default User admin with ours (same pages, plus the profile and the action)
+admin.site.unregister(User)
+admin.site.register(User, PolarUserAdmin)

@@ -32,9 +32,6 @@ class Item(models.Model):
     class Meta:
         ordering = ["station__name", "category", "name"]
         unique_together = [("station", "name")]
-        constraints = [
-            models.CheckConstraint(condition=models.Q(quantity__gte=0), name="item_quantity_not_negative"),
-        ]
         verbose_name = "stock item"
 
     def __str__(self):
@@ -50,4 +47,8 @@ class Item(models.Model):
     @property
     def stock_status(self):
         return "LOW" if self.is_low else "OK"
+
+    @property
+    def stock_colour(self):
+        return "danger" if self.is_low else "success"
 

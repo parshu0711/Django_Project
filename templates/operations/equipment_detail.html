@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ equipment }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <nav class="crumb mono" aria-label="Breadcrumb"><a href="{% url 'core:dashboard' %}">Deck</a><span class="sep">/</span><a href="{% url 'operations:equipment_list' %}">Equipment</a><span class="sep">/</span><span>Record {{ equipment.pk|stringformat:"04d" }}</span></nav>
+    <h1 class="page-title" data-fx="split">{{ equipment }}</h1>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost btn-sm" href="{% url 'operations:equipment_list' %}"><i class="ph-light ph-arrow-left"></i>Back</a>
+    {% if can_edit %}<a class="btn btn-ink btn-sm" href="{% url 'operations:equipment_edit' equipment.pk %}"><i class="ph-light ph-pencil-simple"></i>Edit</a>{% endif %}
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head"><h2><span class="idx">01</span>Datasheet</h2><span class="aside">equipment</span></div>
+  <div class="sheet">
+    {% include "core/_row.html" with label="Station" value=equipment.station.name %}
+    {% include "core/_row.html" with label="Name" value=equipment.name %}
+    {% include "core/_row.html" with label="Type" value=equipment.get_kind_display %}
+    {% include "core/_row.html" with label="Serial number" value=equipment.serial_number %}
+    <div class="sheet-row"><span class="k">Status</span><span class="lead" aria-hidden="true"></span><span class="v"><span class="tag tag-{{ equipment.status_colour }}">{{ equipment.get_status_display }}</span></span></div>
+    {% include "core/_row.html" with label="Commissioned on" value=equipment.commissioned_on|date:"d M Y" %}
+    {% include "core/_row.html" with label="Last serviced on" value=equipment.last_serviced_on|date:"d M Y" %}
+    {% include "core/_row.html" with label="Service interval (days)" value=equipment.service_interval_days %}
+    {% include "core/_row.html" with label="Next service due" value=equipment.next_service_due|date:"d M Y" %}
+    <div class="sheet-row"><span class="k">Service</span><span class="lead" aria-hidden="true"></span><span class="v"><span class="tag tag-{{ equipment.service_colour }}">{{ equipment.service_state }}</span></span></div>
+    {% include "core/_row.html" with label="Notes" value=equipment.notes wide=True %}
+  </div>
+</section>
+{% endblock %}

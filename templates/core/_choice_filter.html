@@ -1,0 +1,7 @@
+{# A dropdown filter. Use: {% include "core/_choice_filter.html" with name="category" label="Category" choices=categories %} #}
+<label><span class="sr-only">{{ label }}</span>
+  <select name="{{ name }}" class="field-select" onchange="this.form.submit()">
+    <option value="">{{ label }}: all</option>
+    {% for value, text in choices %}<option value="{{ value }}" {% if current == value %}selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select>
+</label>

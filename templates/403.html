@@ -5,7 +5,7 @@
   <div>
     <nav class="crumb mono" aria-label="Breadcrumb"><a href="{% url 'core:dashboard' %}">Deck</a><span class="sep">/</span><span>403</span></nav>
     <h1 class="page-title">No access</h1>
-    <p class="page-sub">{{ exception|default:"You don't have permission to open this page." }}</p>
+    <p class="page-sub">{{ message|default:"You don't have permission to open this page." }}</p>
   </div>
 </header>
 <section class="panel">
@@ -17,5 +17,5 @@
 </section>
 {% endblock %}
 {% block anonymous %}
-<main class="shell content"><h1 class="page-title">No access</h1><p class="page-sub">{{ exception|default:"You don't have permission to open this page." }}</p></main>
+<main class="shell content"><h1 class="page-title">No access</h1><p class="page-sub">{{ message|default:"You don't have permission to open this page." }}</p></main>
 {% endblock %}

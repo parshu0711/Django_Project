@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ sitrep }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <nav class="crumb mono" aria-label="Breadcrumb"><a href="{% url 'core:dashboard' %}">Deck</a><span class="sep">/</span><a href="{% url 'stations:sitrep_list' %}">Situation reports</a><span class="sep">/</span><span>Record {{ sitrep.pk|stringformat:"04d" }}</span></nav>
+    <h1 class="page-title" data-fx="split">{{ sitrep }}</h1>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost btn-sm" href="{% url 'stations:sitrep_list' %}"><i class="ph-light ph-arrow-left"></i>Back</a>
+    {% if can_edit %}<a class="btn btn-ink btn-sm" href="{% url 'stations:sitrep_edit' sitrep.pk %}"><i class="ph-light ph-pencil-simple"></i>Edit</a>{% endif %}
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head"><h2><span class="idx">01</span>Datasheet</h2><span class="aside">situation report</span></div>
+  <div class="sheet">
+    {% include "core/_row.html" with label="Station" value=sitrep.station.name %}
+    {% include "core/_row.html" with label="Report date" value=sitrep.report_date|date:"d M Y" %}
+    <div class="sheet-row"><span class="k">Overall status</span><span class="lead" aria-hidden="true"></span><span class="v"><span class="tag tag-{{ sitrep.status_colour }}">{{ sitrep.get_overall_status_display }}</span></span></div>
+    {% include "core/_row.html" with label="Personnel on station" value=sitrep.personnel_on_station %}
+    {% include "core/_row.html" with label="Weather summary" value=sitrep.weather_summary %}
+    {% include "core/_row.html" with label="Author" value=sitrep.author.get_full_name %}
+    {% include "core/_row.html" with label="Activities carried out" value=sitrep.activities wide=True %}
+    {% include "core/_row.html" with label="Issues / concerns" value=sitrep.issues wide=True %}
+    {% include "core/_row.html" with label="Requests to HQ" value=sitrep.requests_to_hq wide=True %}
+  </div>
+</section>
+{% endblock %}

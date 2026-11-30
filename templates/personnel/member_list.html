@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include "core/_list_head.html" with subtitle="Who is where - on station, on a field trip or in transit" %}
+
+<form method="get" class="filters" role="search">
+  <label class="filter-search"><span class="sr-only">Search</span>
+    <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" name="q" value="{{ request.GET.q }}" class="field" placeholder="Search expedition members">
+  </label>
+  {% include "core/_station_filter.html" %}
+  {% include "core/_choice_filter.html" with name="status" label="Status" choices=statuses current=request.GET.status %}
+  {% include "core/_choice_filter.html" with name="team" label="Team" choices=teams current=request.GET.team %}
+  <button class="btn btn-ink btn-sm" type="submit">Apply</button>
+  {% if request.GET %}<a class="clear text-link" href="{{ request.path }}">Clear</a>{% endif %}
+</form>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Name</th><th>Station</th><th>Expedition</th><th>Designation</th><th>Organisation</th><th>Team</th><th>Status</th><th>Blood</th>{% if can_edit %}<th><span class="sr-only">Edit</span></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for m in page %}
+          <tr>
+            <td><a href="{% url 'personnel:member_detail' m.pk %}" class="row-link">{{ m.full_name }}</a></td>
+            <td>{{ m.station.name }}</td>
+            <td>{{ m.expedition|default:"—" }}</td>
+            <td>{{ m.designation }}</td>
+            <td>{{ m.organisation|default:"—" }}</td>
+            <td>{{ m.get_team_display }}</td>
+            <td><span class="tag tag-{{ m.status_colour }}">{{ m.get_status_display }}</span></td>
+            <td>{{ m.blood_group|default:"—" }}</td>
+            {% if can_edit %}<td class="act"><a class="btn btn-ghost btn-sm btn-icon" href="{% url 'personnel:member_edit' m.pk %}" title="Edit" aria-label="Edit"><i class="ph-light ph-pencil-simple"></i></a></td>{% endif %}
+          </tr>
+        {% empty %}
+          {% include "core/_empty_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" %}
+</section>
+{% endblock %}

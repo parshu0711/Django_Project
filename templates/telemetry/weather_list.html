@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include "core/_list_head.html" with subtitle="Automatic weather station feed and manual observations" %}
+
+<form method="get" class="filters" role="search">
+  {% include "core/_station_filter.html" %}
+  {% include "core/_choice_filter.html" with name="source" label="Source" choices=sources current=request.GET.source %}
+  <button class="btn btn-ink btn-sm" type="submit">Apply</button>
+  {% if request.GET %}<a class="clear text-link" href="{{ request.path }}">Clear</a>{% endif %}
+</form>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Recorded</th><th>Station</th><th>Temp °C</th><th>Wind km/h</th><th>Dir °</th><th>Pressure hPa</th><th>Humidity %</th><th>Visibility km</th><th>Source</th></tr>
+      </thead>
+      <tbody>
+        {% for r in page %}
+          <tr>
+            <td>{{ r.recorded_at|date:"d M Y, H:i" }}</td>
+            <td>{{ r.station.name }}</td>
+            <td>{{ r.temperature_c|floatformat:1 }}</td>
+            <td>{{ r.wind_speed_kmh|floatformat:1 }}</td>
+            <td>{{ r.wind_direction_deg|default_if_none:"—" }}</td>
+            <td>{{ r.pressure_hpa|floatformat:1 }}</td>
+            <td>{{ r.humidity_pct|floatformat:1|default:"—" }}</td>
+            <td>{{ r.visibility_km|floatformat:1|default:"—" }}</td>
+            <td>{{ r.get_source_display }}</td>
+          </tr>
+        {% empty %}
+          {% include "core/_empty_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" %}
+</section>
+{% endblock %}

@@ -1,56 +1,37 @@
 from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 from django.db.models import F, Max
-from django.shortcuts import render
 from django.utils import timezone
 
+from accounts.roles import at_least_leader, at_least_operator, my_stations
 from inventory.models import Item
 from operations.models import Equipment, Incident
 from personnel.models import Member
 from research.models import FieldLog
 from stations.models import Station
-from telemetry.models import PowerReading, WeatherReading
+from telemetry.models import PowerReading, WeatherReading, time_ago
 
-CHART_WINDOW = timedelta(hours=72)
-FEED_STALE_AFTER = timedelta(hours=2)   # sensors report every 30 min; two hours of silence = feed paused
+from .page import render_page, station_points
+
+CHART_HOURS = 72          # the dashboard charts show three days
+FEED_PAUSED_HOURS = 2     # sensors report every 30 min; two hours of silence means the feed has paused
 
 
-def _ts(reading):
+def chart_time(reading):
+    """Chart.js wants times as milliseconds since 1970."""
     return int(reading.recorded_at.timestamp() * 1000)
 
 
-def _feed_state(last_reading_at):
+def feed_state(last_reading_at):
     """For the chart captions: when the newest reading arrived and whether the feed has gone quiet."""
     if last_reading_at is None:
-        return {"last": None, "stale": False}
-    return {"last": last_reading_at, "stale": timezone.now() - last_reading_at > FEED_STALE_AFTER}
+        return {"last": None, "paused": False, "ago": "never"}
+    paused = timezone.now() - last_reading_at > timedelta(hours=FEED_PAUSED_HOURS)
+    return {"last": last_reading_at, "paused": paused, "ago": time_ago(last_reading_at)}
 
 
-def landing(request):
-    """Public home page. Shows only public facts about the stations, never live operational data."""
-    stations = list(Station.objects.all())
-    context = {
-        "stations": stations,
-        "active_count": sum(1 for s in stations if s.status == Station.Status.ACTIVE),
-        "map_points": [
-            {
-                "name": s.name,
-                "code": s.code,
-                "lat": float(s.latitude),
-                "lng": float(s.longitude),
-                "status": s.status,
-                "status_label": s.get_status_display(),
-                "established": s.established,
-            }
-            for s in stations
-        ],
-    }
-    return render(request, "core/landing.html", context)
-
-
-def _greeting():
+def greeting():
     hour = timezone.localtime().hour
     if hour < 12:
         return "Good morning"
@@ -59,16 +40,24 @@ def _greeting():
     return "Good evening"
 
 
+# ---------------------------------------------------------------------- pages
+def landing(request):
+    """Public home page. Shows only public facts about the stations, never live operational data."""
+    stations = Station.objects.all()
+    active_count = stations.filter(status=Station.Status.ACTIVE).count()
+    return render_page(request, "core/landing.html", {
+        "stations": stations,
+        "active_count": active_count,
+        "map_points": station_points(stations),
+    })
+
+
 @login_required
 def dashboard(request):
-    user = request.user
-    if user.is_sensor:
-        raise PermissionDenied("Sensor accounts can only upload telemetry through the API.")
-    stations = Station.objects.all() if user.is_hq else Station.objects.filter(pk=user.station_id)
-    ids = list(stations.values_list("pk", flat=True))
-    open_incidents = Incident.objects.filter(station__in=ids).exclude(status=Incident.Status.RESOLVED)
+    stations = my_stations(request.user)
     present = [Member.Status.ON_STATION, Member.Status.ON_FIELD]
 
+    # one card per station with its latest readings
     cards = []
     for st in stations:
         cards.append({
@@ -80,67 +69,68 @@ def dashboard(request):
             "open_incidents": st.incidents.exclude(status=Incident.Status.RESOLVED).count(),
         })
 
+    open_incidents = Incident.objects.filter(station__in=stations).exclude(status=Incident.Status.RESOLVED)
+    low_stock = Item.objects.filter(station__in=stations, quantity__lte=F("min_threshold"))
+    a_week_ago = timezone.localdate() - timedelta(days=7)
+
+    # the six counters along the top
     kpis = {
         "stations_active": stations.filter(status=Station.Status.ACTIVE).count(),
-        "stations_total": len(ids),
-        "crew": Member.objects.filter(station__in=ids, status__in=present).count(),
-        "in_transit": Member.objects.filter(station__in=ids, status=Member.Status.IN_TRANSIT).count(),
+        "stations_total": stations.count(),
+        "crew": Member.objects.filter(station__in=stations, status__in=present).count(),
+        "in_transit": Member.objects.filter(station__in=stations, status=Member.Status.IN_TRANSIT).count(),
         "open_incidents": open_incidents.count(),
-        "serious_incidents": open_incidents.filter(
-            severity__in=[Incident.Severity.HIGH, Incident.Severity.CRITICAL]
-        ).count(),
-        "low_stock": Item.objects.filter(station__in=ids, quantity__lte=F("min_threshold")).count(),
-        "faulty": Equipment.objects.filter(station__in=ids, status=Equipment.Status.FAULTY).count(),
-        "in_maintenance": Equipment.objects.filter(station__in=ids, status=Equipment.Status.MAINTENANCE).count(),
-        "field_logs_week": FieldLog.objects.filter(
-            station__in=ids, log_date__gte=timezone.localdate() - timedelta(days=7)
-        ).count(),
+        "serious_incidents": open_incidents.filter(severity__in=["HIGH", "CRITICAL"]).count(),
+        "low_stock": low_stock.count(),
+        "faulty": Equipment.objects.filter(station__in=stations, status="FAULTY").count(),
+        "in_maintenance": Equipment.objects.filter(station__in=stations, status="MAINTENANCE").count(),
+        "field_logs_week": FieldLog.objects.filter(station__in=stations, log_date__gte=a_week_ago).count(),
     }
 
-    # Charts show the 72 hours up to the newest stored reading, not up to "now": if the satellite
-    # feed pauses (or demo data was seeded days ago) the last known trend stays visible, and the
-    # panel says how old it is instead of going blank.
+    # Charts show the 72 hours up to the newest stored reading (not up to "now"), so if the
+    # satellite feed pauses the last known trend stays visible and the caption says how old it is.
     active = stations.filter(status=Station.Status.ACTIVE)
     weather_end = WeatherReading.objects.filter(station__in=active).aggregate(end=Max("recorded_at"))["end"]
     power_end = PowerReading.objects.filter(station__in=active).aggregate(end=Max("recorded_at"))["end"]
-    weather_since = (weather_end or timezone.now()) - CHART_WINDOW
-    power_since = (power_end or timezone.now()) - CHART_WINDOW
-    temp_series, wind_series, fuel_series = [], [], []
+    weather_since = (weather_end or timezone.now()) - timedelta(hours=CHART_HOURS)
+    power_since = (power_end or timezone.now()) - timedelta(hours=CHART_HOURS)
+
+    temperature, wind, fuel = [], [], []
     for st in active:
-        weather = list(st.weather_readings.filter(recorded_at__gte=weather_since).order_by("recorded_at"))
-        power = list(st.power_readings.filter(recorded_at__gte=power_since).order_by("recorded_at"))
-        temp_series.append({"label": st.name, "points": [[_ts(r), r.temperature_c] for r in weather]})
-        wind_series.append({"label": st.name, "points": [[_ts(r), r.wind_speed_kmh] for r in weather]})
-        fuel_series.append({"label": st.name, "points": [[_ts(r), r.fuel_level_pct] for r in power]})
+        weather = st.weather_readings.filter(recorded_at__gte=weather_since).order_by("recorded_at")
+        power = st.power_readings.filter(recorded_at__gte=power_since).order_by("recorded_at")
+        temperature.append({"label": st.name, "points": [[chart_time(r), r.temperature_c] for r in weather]})
+        wind.append({"label": st.name, "points": [[chart_time(r), r.wind_speed_kmh] for r in weather]})
+        fuel.append({"label": st.name, "points": [[chart_time(r), r.fuel_level_pct] for r in power]})
 
-    map_points = [
-        {
-            "name": c["station"].name,
-            "code": c["station"].code,
-            "lat": float(c["station"].latitude),
-            "lng": float(c["station"].longitude),
-            "status": c["station"].status,
-            "status_label": c["station"].get_status_display(),
-            "url": c["station"].get_absolute_url(),
-            "crew": c["crew"],
-            "temp": c["weather"].temperature_c if c["weather"] else None,
-            "incidents": c["open_incidents"],
-        }
-        for c in cards
-    ]
+    # markers for the station map
+    map_points = []
+    for card in cards:
+        st = card["station"]
+        map_points.append({
+            "name": st.name, "code": st.code, "lat": float(st.latitude), "lng": float(st.longitude),
+            "status": st.status, "status_label": st.get_status_display(), "url": st.get_absolute_url(),
+            "crew": card["crew"], "incidents": card["open_incidents"],
+            "temp": card["weather"].temperature_c if card["weather"] else None,
+        })
 
-    context = {
+    return render_page(request, "core/dashboard.html", {
         "cards": cards,
         "kpis": kpis,
         "recent_incidents": open_incidents.select_related("station")[:8],
-        "low_stock_items": Item.objects.filter(station__in=ids, quantity__lte=F("min_threshold")).select_related(
-            "station"
-        )[:8],
-        "recent_logs": FieldLog.objects.filter(station__in=ids).select_related("station", "author")[:5],
-        "chart_data": {"temperature": temp_series, "wind": wind_series, "fuel": fuel_series},
-        "weather_feed": _feed_state(weather_end),
-        "power_feed": _feed_state(power_end),
+        "low_stock_items": low_stock.select_related("station")[:8],
+        "recent_logs": FieldLog.objects.filter(station__in=stations).select_related("station", "author")[:5],
+        "chart_data": {"temperature": temperature, "wind": wind, "fuel": fuel},
+        "weather_feed": feed_state(weather_end),
+        "power_feed": feed_state(power_end),
         "map_points": map_points,
-        "greeting": _greeting(),
-    }
-    return render(request, "core/dashboard.html", context)
+        "greeting": greeting(),
+        "can_report": at_least_operator(request.user),
+        "can_sitrep": at_least_leader(request.user),
+    })
+
+
+@login_required
+def api_help(request):
+    """How station gateways and scripts talk to the JSON API."""
+    return render_page(request, "core/api_help.html", {"stations": my_stations(request.user)})

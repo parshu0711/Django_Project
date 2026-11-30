@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ member }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <nav class="crumb mono" aria-label="Breadcrumb"><a href="{% url 'core:dashboard' %}">Deck</a><span class="sep">/</span><a href="{% url 'personnel:member_list' %}">Expedition members</a><span class="sep">/</span><span>Record {{ member.pk|stringformat:"04d" }}</span></nav>
+    <h1 class="page-title" data-fx="split">{{ member }}</h1>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost btn-sm" href="{% url 'personnel:member_list' %}"><i class="ph-light ph-arrow-left"></i>Back</a>
+    {% if can_edit %}<a class="btn btn-ink btn-sm" href="{% url 'personnel:member_edit' member.pk %}"><i class="ph-light ph-pencil-simple"></i>Edit</a>{% endif %}
+  </div>
+</header>
+
+<section class="panel">
+  <div class="panel-head"><h2><span class="idx">01</span>Datasheet</h2><span class="aside">expedition member</span></div>
+  <div class="sheet">
+    {% include "core/_row.html" with label="Full name" value=member.full_name %}
+    {% include "core/_row.html" with label="Station" value=member.station.name %}
+    {% include "core/_row.html" with label="Expedition" value=member.expedition %}
+    {% include "core/_row.html" with label="Designation" value=member.designation %}
+    {% include "core/_row.html" with label="Organisation" value=member.organisation %}
+    {% include "core/_row.html" with label="Team" value=member.get_team_display %}
+    <div class="sheet-row"><span class="k">Status</span><span class="lead" aria-hidden="true"></span><span class="v"><span class="tag tag-{{ member.status_colour }}">{{ member.get_status_display }}</span></span></div>
+    {% include "core/_row.html" with label="Blood group" value=member.blood_group %}
+    {% include "core/_row.html" with label="Emergency contact" value=member.emergency_contact %}
+    {% include "core/_row.html" with label="Arrival date" value=member.arrival_date|date:"d M Y" %}
+    {% include "core/_row.html" with label="Departure date" value=member.departure_date|date:"d M Y" %}
+    {% include "core/_row.html" with label="User account" value=member.user.username %}
+  </div>
+</section>
+
+{# medical_checks is None for operators: medical records are confidential #}
+{% if medical_checks is not None %}
+<section class="panel" style="margin-top: 1rem;">
+  <div class="panel-head">
+    <h2><span class="idx">02</span>Medical checks</h2>
+    <a class="btn btn-ink btn-sm" href="{% url 'personnel:medical_create' %}?member={{ member.pk }}"><i class="ph-light ph-plus"></i>Add</a>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Date</th><th>BP</th><th>Pulse</th><th>SpO2 %</th><th>Weight</th><th>Fit for duty</th></tr></thead>
+      <tbody>
+        {% for c in medical_checks %}
+          <tr>
+            <td><a href="{% url 'personnel:medical_detail' c.pk %}" class="row-link">{{ c.checked_on|date:"d M Y" }}</a></td>
+            <td>{{ c.blood_pressure|default:"—" }}</td>
+            <td>{{ c.pulse|default:"—" }}</td>
+            <td>{{ c.spo2|default:"—" }}</td>
+            <td>{{ c.weight_kg|default:"—" }}</td>
+            <td><span class="bool {{ c.fit_for_duty|yesno:'yes,no' }}">{{ c.fit_for_duty|yesno:"Yes,No" }}</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="20" class="mono muted" style="padding: 1.5rem 1rem;">Nothing recorded yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

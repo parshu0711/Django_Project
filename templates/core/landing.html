@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% load static polar_tags %}
+{% extends "base.html" %}{% load static %}
 {% block title %}Remote management for India's Antarctic stations{% endblock %}
 {% block body_class %}landing{% endblock %}
 {% block extra_head %}
@@ -152,10 +152,10 @@
                   <h3>{{ s.name }}</h3>
                   <p class="region">{{ s.region|default:"Antarctica" }}</p>
                 </div>
-                <span class="tag tag-{{ s.status|badge_colour }}">{{ s.get_status_display }}</span>
+                <span class="tag tag-{{ s.status_colour }}">{{ s.get_status_display }}</span>
               </div>
               <dl>
-                <div><dt>Position</dt><dd>{{ s.latitude|dms:"lat" }} {{ s.longitude|dms:"lng" }}</dd></div>
+                <div><dt>Position</dt><dd>{{ s.lat_dms }} {{ s.lng_dms }}</dd></div>
                 {% if s.established %}<div><dt>Established</dt><dd>{{ s.established }}</dd></div>{% endif %}
                 <div><dt>Berths</dt><dd>{{ s.capacity_winter }} winter · {{ s.capacity_summer }} summer</dd></div>
               </dl>
@@ -326,7 +326,7 @@
             <div class="top mono"><span class="idx">S-02</span><span class="ico"><i class="ph-light ph-broadcast"></i></span></div>
             <h3>VSAT uplink</h3>
             <p>Readings go up in bulk with a station token. A batch that is resent after a dropped link is skipped, never duplicated.</p>
-            <p class="spec mono">Token auth · idempotent</p>
+            <p class="spec mono">Station API key · idempotent</p>
           </li>
           <li class="node">
             <div class="top mono"><span class="idx">S-03</span><span class="ico"><i class="ph-light ph-siren"></i></span></div>
@@ -386,7 +386,7 @@
                 <td><span class="cell entry" title="Writes field logs"></span></td>
                 <td><span class="cell entry" title="Readings and incident reports"></span></td>
               </tr>
-              <tr><th scope="row">Sensor gateway<small>Token only</small></th>{% for i in "12345678" %}<td><span class="cell no" title="No access"></span></td>{% endfor %}<td><span class="cell entry" title="Uploads readings for its own station"></span></td></tr>
+              <tr><th scope="row">Sensor gateway<small>API key only</small></th>{% for i in "12345678" %}<td><span class="cell no" title="No access"></span></td>{% endfor %}<td><span class="cell entry" title="Uploads readings for its own station"></span></td></tr>
             </tbody>
           </table>
           <div class="matrix-legend mono">

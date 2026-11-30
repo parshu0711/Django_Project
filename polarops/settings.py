@@ -46,8 +46,6 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "django.contrib.humanize",
     # third party
-    "rest_framework",
-    "rest_framework.authtoken",
     # project apps
     "core",
     "accounts",
@@ -82,10 +80,6 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
-                "core.context_processors.navigation",
-                "core.context_processors.maps",
-                "core.context_processors.demo",
-                "core.context_processors.platform",
             ],
         },
     },
@@ -114,7 +108,6 @@ else:
         }
     }
 
-AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -155,26 +148,6 @@ from django.contrib.messages import constants as message_constants  # noqa: E402
 
 MESSAGE_TAGS = {message_constants.ERROR: "danger"}
 
-# ---------------------------------------------------------------- REST API
-REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",
-        "rest_framework.authentication.SessionAuthentication",
-    ],
-    "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.IsAuthenticated",
-        "core.permissions.SensorScopePermission",
-        "core.permissions.RoleWritePermission",
-    ],
-    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
-    "PAGE_SIZE": 50,
-    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.UserRateThrottle"],
-    "DEFAULT_THROTTLE_RATES": {
-        "user": env("API_RATE_USER", "600/min"),
-        "token": env("API_RATE_TOKEN", "10/min"),   # POST /api/auth/token/ - slows password guessing
-    },
-}
-
 # ------------------------------------------------------------------- email
 EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = env("EMAIL_HOST", "")
@@ -200,6 +173,8 @@ POLAROPS_ALERTS = {
 # One-click switching between the seeded demo accounts (profile menu + login page).
 # Follows DEBUG unless set explicitly. NEVER enable on a real deployment.
 DEMO_MODE = env_bool("DEMO_MODE", DEBUG)
+if DEMO_MODE and not DEBUG and not TESTING:
+    raise ImproperlyConfigured("DEMO_MODE lets anyone sign in as the administrator: turn it off in production.")
 
 # -------------------------------------------------------------------- maps
 # Browser key for the Google Maps JavaScript API. Empty = use OpenStreetMap via Leaflet.

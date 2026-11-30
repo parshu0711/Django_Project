@@ -1,4 +1,4 @@
-from django.conf import settings
+from django.contrib.auth.models import User
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
@@ -10,9 +10,7 @@ class FieldLog(models.Model):
     location = models.CharField(max_length=150, blank=True)
     activity = models.TextField()
     data_collected = models.TextField("samples / data collected", blank=True)
-    author = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="field_logs"
-    )
+    author = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="field_logs")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

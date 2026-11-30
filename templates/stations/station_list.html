@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% include "core/_list_head.html" with subtitle="Indian permanent and seasonal bases in Antarctica" %}
+
+<form method="get" class="filters" role="search">
+  <label class="filter-search"><span class="sr-only">Search</span>
+    <i class="ph-light ph-magnifying-glass" aria-hidden="true"></i>
+    <input type="search" name="q" value="{{ request.GET.q }}" class="field" placeholder="Search research stations">
+  </label>
+  {% include "core/_choice_filter.html" with name="status" label="Status" choices=statuses current=request.GET.status %}
+  <button class="btn btn-ink btn-sm" type="submit">Apply</button>
+  {% if request.GET %}<a class="clear text-link" href="{{ request.path }}">Clear</a>{% endif %}
+</form>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Station</th><th>Code</th><th>Region</th><th>Status</th><th>Established</th><th>Winter capacity</th><th>Summer capacity</th>{% if can_edit %}<th><span class="sr-only">Edit</span></th>{% endif %}</tr>
+      </thead>
+      <tbody>
+        {% for s in page %}
+          <tr>
+            <td><a href="{% url 'stations:station_detail' s.pk %}" class="row-link">{{ s.name }}</a></td>
+            <td>{{ s.code }}</td>
+            <td>{{ s.region|default:"—" }}</td>
+            <td><span class="tag tag-{{ s.status_colour }}">{{ s.get_status_display }}</span></td>
+            <td>{{ s.established|default:"—" }}</td>
+            <td>{{ s.capacity_winter }}</td>
+            <td>{{ s.capacity_summer }}</td>
+            {% if can_edit %}<td class="act"><a class="btn btn-ghost btn-sm btn-icon" href="{% url 'stations:station_edit' s.pk %}" title="Edit" aria-label="Edit"><i class="ph-light ph-pencil-simple"></i></a></td>{% endif %}
+          </tr>
+        {% empty %}
+          {% include "core/_empty_row.html" %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" %}
+</section>
+{% endblock %}
