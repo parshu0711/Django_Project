@@ -460,7 +460,7 @@ textarea.field { min-height: 96px; resize: vertical; line-height: 1.55; }
 @media (max-width: 620px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi { border-bottom: 1px solid var(--hair); } .kpi:nth-child(3) { border-right: 1px solid var(--hair); } .kpi:nth-child(even) { border-right: 0; } .kpi .v { font-size: 1.6rem; } }
 
 /* station instruments */
-.instruments { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.instruments { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(390px, 100%), 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .inst { position: relative; display: grid; grid-template-rows: auto 1fr auto; background: var(--paper-2); border: 1px solid var(--hair-strong); transition: border-color .25s; }
 .inst:hover { border-color: var(--ink); }
 .inst-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; padding: 1rem 1.1rem .9rem; border-bottom: 1px solid var(--hair); }
@@ -487,6 +487,12 @@ textarea.field { min-height: 96px; resize: vertical; line-height: 1.55; }
 .seg-fill.bar-success { color: var(--ink); }
 .seg-fill.bar-aurora { color: var(--aurora); }
 .inst-foot { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem 1.1rem; border-top: 1px solid var(--hair); color: var(--ink-60); }
+/* keep long content (decommissioned tag, long region names) inside the card instead of overflowing */
+.inst { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.inst-head > div { min-width: 0; }
+.inst-head .tag { white-space: normal; line-height: 1.25; flex-shrink: 1; max-width: 55%; }
+.inst-foot > span { min-width: 0; overflow-wrap: anywhere; }
+.inst-foot > a { flex-shrink: 0; white-space: nowrap; }
 .inst-foot .alert-link { color: var(--signal-deep); }
 .inst-foot .alert-link:hover { color: var(--signal); }
 .inst-empty { display: grid; place-items: center; gap: .6rem; padding: 2.2rem 1rem; text-align: center; color: var(--ink-60); }
